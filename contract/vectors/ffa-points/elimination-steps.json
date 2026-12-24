@@ -1,0 +1,90 @@
+{
+  "name": "ffa-points/elimination-steps",
+  "description": "Paliers 8, 6, 4 avec report des points",
+  "stage_type": "ffa_points",
+  "ruleset": {"structure": "ffa", "decision": "aggregate", "result_unit": "time", "best_of": 1},
+  "config": {
+    "heat_size": 8,
+    "points_table": [10, 8, 6, 5, 4, 3, 2, 1],
+    "rounds": [{"games": 1, "advance_per_heat": 6}, {"games": 1, "advance_per_heat": 4}, {"games": 2}],
+    "carry_points": true
+  },
+  "entries": ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e2", "score": null}, {"source": {"type": "entry"}, "entry": "e3", "score": null}, {"source": {"type": "entry"}, "entry": "e4", "score": null}, {"source": {"type": "entry"}, "entry": "e5", "score": null}, {"source": {"type": "entry"}, "entry": "e6", "score": null}, {"source": {"type": "entry"}, "entry": "e7", "score": null}, {"source": {"type": "entry"}, "entry": "e8", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "H-R1-M1",
+      "result": {"games": [[62299, 67325, 61975, 65663, 61305, 60813, 62934, 67045]]},
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e6", "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": 5}, {"source": {"type": "entry"}, "entry": "e2", "score": 1}, {"source": {"type": "entry"}, "entry": "e3", "score": 6}, {"source": {"type": "entry"}, "entry": "e4", "score": 3}, {"source": {"type": "entry"}, "entry": "e5", "score": 8}, {"source": {"type": "entry"}, "entry": "e6", "score": 10}, {"source": {"type": "entry"}, "entry": "e7", "score": 4}, {"source": {"type": "entry"}, "entry": "e8", "score": 2}]}
+        ]
+      }
+    },
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "H-R2-M1", "group": 1, "round": 2, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e6", "score": null}, {"source": {"type": "entry"}, "entry": "e5", "score": null}, {"source": {"type": "entry"}, "entry": "e3", "score": null}, {"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e7", "score": null}, {"source": {"type": "entry"}, "entry": "e4", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "H-R2-M1",
+      "result": {"games": [[60793, 60349, 65090, 62957, 68697, 61002]]},
+      "expect": {
+        "matches": [
+          {"key": "H-R2-M1", "group": 1, "round": 2, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e5", "slots": [{"source": {"type": "entry"}, "entry": "e6", "score": 18}, {"source": {"type": "entry"}, "entry": "e5", "score": 18}, {"source": {"type": "entry"}, "entry": "e3", "score": 10}, {"source": {"type": "entry"}, "entry": "e1", "score": 10}, {"source": {"type": "entry"}, "entry": "e7", "score": 7}, {"source": {"type": "entry"}, "entry": "e4", "score": 9}]}
+        ]
+      }
+    },
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "H-R3-M1", "group": 1, "round": 3, "position": 1, "best_of": 2, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e5", "score": null}, {"source": {"type": "entry"}, "entry": "e6", "score": null}, {"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e3", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "H-R3-M1",
+      "result": {"games": [[65485, 66441, 68442, 64433], [63031, 65610, 60528, 64121]]},
+      "expect": {
+        "matches": [
+          {"key": "H-R3-M1", "group": 1, "round": 3, "position": 1, "best_of": 2, "state": "completed", "outcome": "played", "winner": "e5", "slots": [{"source": {"type": "entry"}, "entry": "e5", "score": 34}, {"source": {"type": "entry"}, "entry": "e6", "score": 29}, {"source": {"type": "entry"}, "entry": "e1", "score": 25}, {"source": {"type": "entry"}, "entry": "e3", "score": 26}]}
+        ]
+      }
+    },
+    {"op": "is_complete", "expect": {"complete": true}},
+    {
+      "op": "standings",
+      "expect": {
+        "groups": [
+          {
+            "group": 1,
+            "rows": [
+              {"rank": 1, "entry": "e5", "round": 3, "heat_rank": 1, "points": 34, "wins": 0},
+              {"rank": 2, "entry": "e6", "round": 3, "heat_rank": 2, "points": 29, "wins": 0},
+              {"rank": 3, "entry": "e3", "round": 3, "heat_rank": 3, "points": 26, "wins": 1},
+              {"rank": 4, "entry": "e1", "round": 3, "heat_rank": 4, "points": 25, "wins": 1},
+              {"rank": 5, "entry": "e4", "round": 2, "heat_rank": 5, "points": 9, "wins": 0},
+              {"rank": 6, "entry": "e7", "round": 2, "heat_rank": 6, "points": 7, "wins": 0},
+              {"rank": 7, "entry": "e8", "round": 1, "heat_rank": 7, "points": 2, "wins": 0},
+              {"rank": 8, "entry": "e2", "round": 1, "heat_rank": 8, "points": 1, "wins": 0}
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,2210 @@
+openapi: 3.1.0
+info:
+  title: API pTournois
+  version: 1.0.0
+  summary: Contrat commun aux API PHP, Rust et Go.
+  description: |
+    Gestion de tournois de jeux vidéo. Le vocabulaire et les règles sont définis dans
+    `contract/domain.md` et `contract/formats/`.
+
+    **Conventions**
+    - JSON en UTF-8, champs en `snake_case`, dates RFC 3339 en UTC, identifiants UUID v7.
+    - Un champ inconnu dans une requête est refusé (`validation-failed`).
+    - Un corps illisible ou invalide donne `422`. Un identifiant mal formé dans l'adresse donne `404`.
+    - `PATCH` suit JSON Merge Patch (RFC 7396) : `null` efface une valeur facultative.
+    - Les erreurs suivent RFC 9457 (`application/problem+json`). Le champ `code` est stable.
+    - Les listes se paginent par curseur opaque : suivre `next_cursor` jusqu'à `null`.
+    - Une ressource avec `version` renvoie un `ETag`. Avec `If-Match`, une écriture sur une
+      version dépassée est refusée (`412`).
+
+    **Authentification**
+    - Navigateur : cookie de session `HttpOnly`, `Secure`, `SameSite=Lax`. Une écriture dont
+      l'en-tête `Origin` n'est pas autorisé est refusée (`origin-not-allowed`).
+    - Client : jeton personnel dans `Authorization: Bearer`.
+servers:
+  - url: http://localhost:8091/v1
+    description: API PHP
+  - url: http://localhost:8092/v1
+    description: API Rust
+  - url: http://localhost:8093/v1
+    description: API Go
+security:
+  - session: []
+  - token: []
+tags:
+  - { name: Système, description: État du service }
+  - { name: Session, description: "Inscription, connexion et jetons" }
+  - { name: Comptes, description: Administration des comptes }
+  - { name: Joueurs, description: Identités de jeu publiques }
+  - { name: Équipes, description: Équipes et membres }
+  - { name: Catalogue, description: "Jeux, cartes, choix et préréglages" }
+  - { name: Tournois, description: "Cycle de vie et équipe d'organisation" }
+  - { name: Participants, description: "Inscriptions, check-in, rosters et seeds" }
+  - { name: Étapes, description: "Format, génération et classement" }
+  - { name: Rencontres, description: "Scores, arbitrage et veto" }
+  - { name: Ladder, description: Défis }
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [Système]
+      summary: État du service
+      description: Répond `503` si la base est injoignable.
+      security: []
+      responses:
+        '200':
+          description: Service disponible
+          content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } }
+        '503': { $ref: '#/components/responses/Unavailable' }
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [Session]
+      summary: Créer un compte et son joueur
+      description: Ouvre aussi une session.
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/RegisterInput' } } }
+      responses:
+        '201':
+          description: Compte créé
+          headers: { Set-Cookie: { $ref: '#/components/headers/SessionCookie' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /auth/login:
+    post:
+      operationId: login
+      tags: [Session]
+      summary: Ouvrir une session
+      description: |
+        `identifier` est un courriel ou un pseudo. La réponse est la même pour un compte inconnu
+        et un mauvais mot de passe. Une empreinte importée du legacy est vérifiée selon l'ADR 0007,
+        puis remplacée.
+      security: []
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/LoginInput' } } }
+      responses:
+        '200':
+          description: Session ouverte
+          headers: { Set-Cookie: { $ref: '#/components/headers/SessionCookie' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [Session]
+      summary: Fermer la session courante
+      responses:
+        '204': { description: Session fermée }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /auth/password-resets:
+    post:
+      operationId: requestPasswordReset
+      tags: [Session]
+      summary: Demander un lien de réinitialisation
+      description: Répond toujours `202`, que l'adresse soit connue ou non.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email]
+              properties: { email: { type: string, format: email, maxLength: 254 } }
+      responses:
+        '202': { description: Demande enregistrée }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooMany' }
+  /auth/password-resets/confirm:
+    post:
+      operationId: confirmPasswordReset
+      tags: [Session]
+      summary: Choisir un nouveau mot de passe
+      description: Ferme toutes les sessions du compte.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [token, password]
+              properties:
+                token: { type: string, minLength: 1, maxLength: 200 }
+                password: { $ref: '#/components/schemas/Password' }
+      responses:
+        '204': { description: Mot de passe remplacé }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+        '429': { $ref: '#/components/responses/TooMany' }
+
+  /me:
+    get:
+      operationId: getMe
+      tags: [Session]
+      summary: Compte connecté
+      responses:
+        '200':
+          description: Compte et joueur
+          content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      operationId: updateMe
+      tags: [Session]
+      summary: Modifier son compte
+      description: Changer le courriel ou le mot de passe exige `current_password`.
+      requestBody:
+        required: true
+        content: { application/merge-patch+json: { schema: { $ref: '#/components/schemas/MePatch' } } }
+      responses:
+        '200':
+          description: Compte modifié
+          content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /me/tokens:
+    get:
+      operationId: listTokens
+      tags: [Session]
+      summary: Lister ses jetons
+      responses:
+        '200':
+          description: Jetons, sans leur valeur
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, items: { $ref: '#/components/schemas/Token' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      operationId: createToken
+      tags: [Session]
+      summary: Créer un jeton
+      description: La valeur du jeton n'est montrée qu'une fois.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TokenInput' } } }
+      responses:
+        '201':
+          description: Jeton créé
+          content: { application/json: { schema: { $ref: '#/components/schemas/TokenCreated' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /me/tokens/{token_id}:
+    delete:
+      operationId: deleteToken
+      tags: [Session]
+      summary: Révoquer un jeton
+      parameters:
+        - { name: token_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+      responses:
+        '204': { description: Jeton révoqué }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /accounts:
+    get:
+      operationId: listAccounts
+      tags: [Comptes]
+      summary: Lister les comptes
+      description: Réservé à `admin` et `community_manager`.
+      parameters:
+        - { $ref: '#/components/parameters/Query' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Comptes
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Page' }
+                  - { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Account' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /accounts/{account_id}:
+    parameters:
+      - { name: account_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    patch:
+      operationId: updateAccount
+      tags: [Comptes]
+      summary: Changer le rôle ou suspendre un compte
+      description: Seul `admin` change un rôle. Suspendre ferme les sessions et révoque les jetons.
+      requestBody:
+        required: true
+        content: { application/merge-patch+json: { schema: { $ref: '#/components/schemas/AccountPatch' } } }
+      responses:
+        '200':
+          description: Compte modifié
+          content: { application/json: { schema: { $ref: '#/components/schemas/Account' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /players:
+    get:
+      operationId: listPlayers
+      tags: [Joueurs]
+      summary: Rechercher des joueurs
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Query' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Joueurs, par pseudo
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Page' }
+                  - { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Player' } } } }
+        '422': { $ref: '#/components/responses/Invalid' }
+    post:
+      operationId: createPlayer
+      tags: [Joueurs]
+      summary: Créer un joueur invité, sans compte
+      description: Réservé à `admin`, `tournament_admin` et `community_manager`.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PlayerInput' } } }
+      responses:
+        '201':
+          description: Joueur créé
+          headers: { Location: { $ref: '#/components/headers/Location' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Player' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /players/{player_id}:
+    parameters:
+      - { name: player_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    get:
+      operationId: getPlayer
+      tags: [Joueurs]
+      summary: Lire un joueur
+      security: []
+      responses:
+        '200':
+          description: Joueur
+          content: { application/json: { schema: { $ref: '#/components/schemas/Player' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updatePlayer
+      tags: [Joueurs]
+      summary: Modifier un joueur
+      description: Le joueur lui-même, ou `community_manager`.
+      requestBody:
+        required: true
+        content: { application/merge-patch+json: { schema: { $ref: '#/components/schemas/PlayerPatch' } } }
+      responses:
+        '200':
+          description: Joueur modifié
+          content: { application/json: { schema: { $ref: '#/components/schemas/Player' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /teams:
+    get:
+      operationId: listTeams
+      tags: [Équipes]
+      summary: Rechercher des équipes
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Query' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Équipes actives, par nom
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Page' }
+                  - { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Team' } } } }
+        '422': { $ref: '#/components/responses/Invalid' }
+    post:
+      operationId: createTeam
+      tags: [Équipes]
+      summary: Créer une équipe
+      description: Le joueur connecté en devient propriétaire et capitaine.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TeamInput' } } }
+      responses:
+        '201':
+          description: Équipe créée
+          headers: { Location: { $ref: '#/components/headers/Location' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Team' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /teams/{team_id}:
+    parameters:
+      - { $ref: '#/components/parameters/TeamId' }
+    get:
+      operationId: getTeam
+      tags: [Équipes]
+      summary: Lire une équipe
+      security: []
+      responses:
+        '200':
+          description: Équipe
+          content: { application/json: { schema: { $ref: '#/components/schemas/Team' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateTeam
+      tags: [Équipes]
+      summary: Modifier ou transférer une équipe
+      description: Réservé au propriétaire et à `community_manager`.
+      requestBody:
+        required: true
+        content: { application/merge-patch+json: { schema: { $ref: '#/components/schemas/TeamPatch' } } }
+      responses:
+        '200':
+          description: Équipe modifiée
+          content: { application/json: { schema: { $ref: '#/components/schemas/Team' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: archiveTeam
+      tags: [Équipes]
+      summary: Dissoudre une équipe
+      description: L'équipe est archivée ; ses anciens résultats restent.
+      responses:
+        '204': { description: Équipe archivée }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /teams/{team_id}/members:
+    parameters:
+      - { $ref: '#/components/parameters/TeamId' }
+    get:
+      operationId: listTeamMembers
+      tags: [Équipes]
+      summary: Lister les membres
+      security: []
+      responses:
+        '200':
+          description: Membres
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, items: { $ref: '#/components/schemas/TeamMember' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: addTeamMember
+      tags: [Équipes]
+      summary: Ajouter un membre
+      description: Réservé au propriétaire et aux capitaines.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TeamMemberInput' } } }
+      responses:
+        '201':
+          description: Membre ajouté
+          content: { application/json: { schema: { $ref: '#/components/schemas/TeamMember' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /teams/{team_id}/members/{member_id}:
+    parameters:
+      - { $ref: '#/components/parameters/TeamId' }
+      - { name: member_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    patch:
+      operationId: updateTeamMember
+      tags: [Équipes]
+      summary: Changer le rôle d'un membre
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                role: { $ref: '#/components/schemas/TeamRole' }
+                active: { type: boolean }
+      responses:
+        '200':
+          description: Membre modifié
+          content: { application/json: { schema: { $ref: '#/components/schemas/TeamMember' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: removeTeamMember
+      tags: [Équipes]
+      summary: Retirer un membre
+      description: Un membre peut se retirer lui-même, sauf le propriétaire (`owner-cannot-leave`).
+      responses:
+        '204': { description: Membre retiré }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /games:
+    get:
+      operationId: listGames
+      tags: [Catalogue]
+      summary: Lister les jeux
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Query' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Jeux, par nom
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Page' }
+                  - { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Game' } } } }
+        '422': { $ref: '#/components/responses/Invalid' }
+    post:
+      operationId: createGame
+      tags: [Catalogue]
+      summary: Ajouter un jeu
+      description: Réservé à `admin`, comme toutes les écritures du catalogue.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/GameInput' } } }
+      responses:
+        '201':
+          description: Jeu créé
+          headers: { Location: { $ref: '#/components/headers/Location' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/GameDetail' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /games/{game_id}:
+    parameters:
+      - { name: game_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    get:
+      operationId: getGame
+      tags: [Catalogue]
+      summary: Lire un jeu, ses cartes et ses choix
+      security: []
+      responses:
+        '200':
+          description: Jeu
+          content: { application/json: { schema: { $ref: '#/components/schemas/GameDetail' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: replaceGame
+      tags: [Catalogue]
+      summary: Remplacer un jeu
+      description: |
+        `maps` et `options` sont les listes complètes. Un élément absent est supprimé, ou archivé
+        s'il a déjà servi. La correspondance se fait par nom.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/GameInput' } } }
+      responses:
+        '200':
+          description: Jeu remplacé
+          content: { application/json: { schema: { $ref: '#/components/schemas/GameDetail' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /presets:
+    get:
+      operationId: listPresets
+      tags: [Catalogue]
+      summary: Lister les préréglages
+      security: []
+      parameters:
+        - { name: game_id, in: query, description: "Préréglages de ce jeu, et ceux communs à tous", schema: { $ref: '#/components/schemas/Id' } }
+      responses:
+        '200':
+          description: Préréglages, par nom
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, items: { $ref: '#/components/schemas/Preset' } } }
+        '422': { $ref: '#/components/responses/Invalid' }
+    post:
+      operationId: createPreset
+      tags: [Catalogue]
+      summary: Ajouter un préréglage
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PresetInput' } } }
+      responses:
+        '201':
+          description: Préréglage créé
+          headers: { Location: { $ref: '#/components/headers/Location' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Preset' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /presets/{preset_id}:
+    parameters:
+      - { name: preset_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    get:
+      operationId: getPreset
+      tags: [Catalogue]
+      summary: Lire un préréglage
+      security: []
+      responses:
+        '200':
+          description: Préréglage
+          content: { application/json: { schema: { $ref: '#/components/schemas/Preset' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: replacePreset
+      tags: [Catalogue]
+      summary: Remplacer un préréglage
+      description: Aucun tournoi existant n'est modifié.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/PresetInput' } } }
+      responses:
+        '200':
+          description: Préréglage remplacé
+          content: { application/json: { schema: { $ref: '#/components/schemas/Preset' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: deletePreset
+      tags: [Catalogue]
+      summary: Supprimer un préréglage
+      responses:
+        '204': { description: Préréglage supprimé }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /tournaments:
+    get:
+      operationId: listTournaments
+      tags: [Tournois]
+      summary: Lister les tournois
+      description: Un brouillon n'est visible que de son équipe d'organisation et de `tournament_admin`.
+      security: [{}, { session: [] }, { token: [] }]
+      parameters:
+        - { $ref: '#/components/parameters/Query' }
+        - { name: state, in: query, schema: { $ref: '#/components/schemas/TournamentState' } }
+        - { name: game_id, in: query, schema: { $ref: '#/components/schemas/Id' } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Tournois, du plus récent au plus ancien
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Page' }
+                  - { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Tournament' } } } }
+        '422': { $ref: '#/components/responses/Invalid' }
+    post:
+      operationId: createTournament
+      tags: [Tournois]
+      summary: Créer un tournoi en brouillon
+      description: |
+        Avec `preset_id`, le ruleset, la participation et les étapes sont copiés du préréglage ;
+        les champs fournis l'emportent.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TournamentInput' } } }
+      responses:
+        '201':
+          description: Tournoi créé
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+            ETag: { $ref: '#/components/headers/ETag' }
+          content: { application/json: { schema: { $ref: '#/components/schemas/TournamentDetail' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /tournaments/{tournament_id}:
+    parameters:
+      - { $ref: '#/components/parameters/TournamentId' }
+    get:
+      operationId: getTournament
+      tags: [Tournois]
+      summary: Lire un tournoi et ses étapes
+      security: [{}, { session: [] }, { token: [] }]
+      responses:
+        '200':
+          description: Tournoi
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/TournamentDetail' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: updateTournament
+      tags: [Tournois]
+      summary: Modifier un tournoi
+      description: Le jeu, la participation et le ruleset sont figés dès `in_progress` (`tournament-locked`).
+      parameters:
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content: { application/merge-patch+json: { schema: { $ref: '#/components/schemas/TournamentPatch' } } }
+      responses:
+        '200':
+          description: Tournoi modifié
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/TournamentDetail' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/Stale' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: deleteTournament
+      tags: [Tournois]
+      summary: Supprimer un brouillon
+      responses:
+        '204': { description: Tournoi supprimé }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /tournaments/{tournament_id}/transitions:
+    parameters:
+      - { $ref: '#/components/parameters/TournamentId' }
+    post:
+      operationId: transitionTournament
+      tags: [Tournois]
+      summary: Changer l'état d'un tournoi
+      description: |
+        Une transition absente de la machine à états est refusée (`invalid-transition`).
+        `in_progress` fige les rosters et génère la première étape.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [to]
+              properties:
+                to: { $ref: '#/components/schemas/TournamentState' }
+                reason: { type: string, minLength: 1, maxLength: 500, description: Obligatoire pour `cancelled` }
+      responses:
+        '200':
+          description: Tournoi dans son nouvel état
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/TournamentDetail' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /tournaments/{tournament_id}/staff:
+    parameters:
+      - { $ref: '#/components/parameters/TournamentId' }
+    get:
+      operationId: listStaff
+      tags: [Tournois]
+      summary: Lister l'équipe d'organisation
+      responses:
+        '200':
+          description: Équipe d'organisation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, items: { $ref: '#/components/schemas/Staff' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /tournaments/{tournament_id}/staff/{account_id}:
+    parameters:
+      - { $ref: '#/components/parameters/TournamentId' }
+      - { name: account_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    put:
+      operationId: setStaff
+      tags: [Tournois]
+      summary: Nommer un organisateur ou un arbitre
+      description: Réservé au propriétaire. Nommer un nouvel `owner` transfère le tournoi ; l'ancien devient `organizer`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role]
+              properties: { role: { $ref: '#/components/schemas/StaffRole' } }
+      responses:
+        '200':
+          description: Rôle attribué
+          content: { application/json: { schema: { $ref: '#/components/schemas/Staff' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: removeStaff
+      tags: [Tournois]
+      summary: Retirer un rôle
+      responses:
+        '204': { description: Rôle retiré }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /tournaments/{tournament_id}/entries:
+    parameters:
+      - { $ref: '#/components/parameters/TournamentId' }
+    get:
+      operationId: listEntries
+      tags: [Participants]
+      summary: Lister les participants
+      security: [{}, { session: [] }, { token: [] }]
+      parameters:
+        - { name: state, in: query, schema: { $ref: '#/components/schemas/EntryState' } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Participants, par ordre d'inscription
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Page' }
+                  - { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Entry' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    post:
+      operationId: createEntry
+      tags: [Participants]
+      summary: S'inscrire ou inscrire un participant
+      description: |
+        Un joueur s'inscrit lui-même ; un propriétaire ou capitaine inscrit son équipe ; un
+        organisateur inscrit n'importe qui, même en mode `invite`. Selon le mode et la capacité, le
+        participant est `accepted`, `pending` ou `waitlisted`.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/EntryInput' } } }
+      responses:
+        '201':
+          description: Participant inscrit
+          headers: { Location: { $ref: '#/components/headers/Location' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /tournaments/{tournament_id}/seeds:
+    parameters:
+      - { $ref: '#/components/parameters/TournamentId' }
+    put:
+      operationId: setSeeds
+      tags: [Participants]
+      summary: Fixer ou tirer les seeds
+      description: |
+        `manual` donne l'ordre complet des participants acceptés. `random` tire un ordre et
+        l'enregistre : le moteur ne tire jamais au sort.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SeedsInput' } } }
+      responses:
+        '200':
+          description: Participants, par seed
+          content: { application/json: { schema: { $ref: '#/components/schemas/SeedList' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /entries/{entry_id}:
+    parameters:
+      - { $ref: '#/components/parameters/EntryId' }
+    get:
+      operationId: getEntry
+      tags: [Participants]
+      summary: Lire un participant et son roster
+      security: [{}, { session: [] }, { token: [] }]
+      responses:
+        '200':
+          description: Participant
+          content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /entries/{entry_id}/roster:
+    parameters:
+      - { $ref: '#/components/parameters/EntryId' }
+    put:
+      operationId: setRoster
+      tags: [Participants]
+      summary: Remplacer le roster
+      description: Refusé après le démarrage (`tournament-locked`), sauf pour un organisateur.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [members]
+              properties: { members: { $ref: '#/components/schemas/Roster' } }
+      responses:
+        '200':
+          description: Participant
+          content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /entries/{entry_id}/transitions:
+    parameters:
+      - { $ref: '#/components/parameters/EntryId' }
+    post:
+      operationId: transitionEntry
+      tags: [Participants]
+      summary: Accepter, refuser, pointer, retirer ou disqualifier
+      description: |
+        Le participant peut demander `checked_in` et `withdrawn` ; le reste revient à un organisateur.
+        `withdrawn` et `disqualified` en cours de tournoi transforment les rencontres restantes en forfaits.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [to]
+              properties:
+                to: { type: string, enum: [accepted, waitlisted, rejected, checked_in, active, withdrawn, disqualified] }
+                reason: { type: string, minLength: 1, maxLength: 500, description: Obligatoire pour `disqualified` }
+      responses:
+        '200':
+          description: Participant dans son nouvel état
+          content: { application/json: { schema: { $ref: '#/components/schemas/Entry' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /tournaments/{tournament_id}/stages:
+    parameters:
+      - { $ref: '#/components/parameters/TournamentId' }
+    post:
+      operationId: createStage
+      tags: [Étapes]
+      summary: Ajouter une étape à la fin
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/StageInput' } } }
+      responses:
+        '201':
+          description: Étape créée
+          headers:
+            Location: { $ref: '#/components/headers/Location' }
+            ETag: { $ref: '#/components/headers/ETag' }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Stage' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /stages/{stage_id}:
+    parameters:
+      - { $ref: '#/components/parameters/StageId' }
+    get:
+      operationId: getStage
+      tags: [Étapes]
+      summary: Lire une étape
+      security: [{}, { session: [] }, { token: [] }]
+      responses:
+        '200':
+          description: Étape
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Stage' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: replaceStage
+      tags: [Étapes]
+      summary: Reconfigurer une étape
+      description: Seulement en `pending` (`stage-locked` sinon).
+      parameters:
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/StageInput' } } }
+      responses:
+        '200':
+          description: Étape reconfigurée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Stage' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/Stale' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    delete:
+      operationId: deleteStage
+      tags: [Étapes]
+      summary: Supprimer une étape
+      description: Seulement avant le démarrage du tournoi. Les étapes suivantes sont renumérotées.
+      responses:
+        '204': { description: Étape supprimée }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /stages/{stage_id}/transitions:
+    parameters:
+      - { $ref: '#/components/parameters/StageId' }
+    post:
+      operationId: transitionStage
+      tags: [Étapes]
+      summary: Générer, annuler, clore ou rouvrir une étape
+      description: |
+        - `ready` : génère les rencontres à partir des seeds ;
+        - `pending` : annule la génération, si aucune rencontre n'a commencé ;
+        - `completed` : clôt l'étape et transmet les qualifiés ; seule façon de terminer un ladder ;
+        - `running` : rouvre une étape terminée, si la suivante n'a pas commencé.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [to]
+              properties: { to: { $ref: '#/components/schemas/StageState' } }
+      responses:
+        '200':
+          description: Étape dans son nouvel état
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Stage' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /stages/{stage_id}/seeds:
+    parameters:
+      - { $ref: '#/components/parameters/StageId' }
+    get:
+      operationId: getStageSeeds
+      tags: [Étapes]
+      summary: Lire les seeds d'une étape
+      security: [{}, { session: [] }, { token: [] }]
+      responses:
+        '200':
+          description: Participants, par seed
+          content: { application/json: { schema: { $ref: '#/components/schemas/SeedList' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: setStageSeeds
+      tags: [Étapes]
+      summary: Réordonner les qualifiés
+      description: Seulement en `pending`.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/SeedsInput' } } }
+      responses:
+        '200':
+          description: Participants, par seed
+          content: { application/json: { schema: { $ref: '#/components/schemas/SeedList' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /stages/{stage_id}/rounds:
+    parameters:
+      - { $ref: '#/components/parameters/StageId' }
+    post:
+      operationId: generateRound
+      tags: [Étapes]
+      summary: Générer le tour suivant
+      description: |
+        Suisse et FFA seulement. Refusé tant que le tour en cours n'est pas terminé (`round-not-complete`)
+        ou quand l'étape l'est (`stage-complete`).
+      responses:
+        '201':
+          description: Rencontres du nouveau tour
+          content: { application/json: { schema: { $ref: '#/components/schemas/MatchList' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /stages/{stage_id}/rounds/{round}:
+    parameters:
+      - { $ref: '#/components/parameters/StageId' }
+      - { name: round, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 1000 } }
+    delete:
+      operationId: cancelRound
+      tags: [Étapes]
+      summary: Annuler le dernier tour
+      description: Seulement si aucune de ses rencontres n'a commencé.
+      responses:
+        '204': { description: Tour annulé }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /stages/{stage_id}/standings:
+    parameters:
+      - { $ref: '#/components/parameters/StageId' }
+    get:
+      operationId: getStandings
+      tags: [Étapes]
+      summary: Classement, provisoire ou final
+      security: [{}, { session: [] }, { token: [] }]
+      responses:
+        '200':
+          description: Un classement par groupe
+          content: { application/json: { schema: { $ref: '#/components/schemas/Standings' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /stages/{stage_id}/matches:
+    parameters:
+      - { $ref: '#/components/parameters/StageId' }
+    get:
+      operationId: listMatches
+      tags: [Étapes]
+      summary: Lister les rencontres d'une étape
+      description: Par groupe, tour, puis position. Un arbre se lit entièrement avec `limit=200` et le curseur.
+      security: [{}, { session: [] }, { token: [] }]
+      parameters:
+        - { name: state, in: query, schema: { $ref: '#/components/schemas/MatchState' } }
+        - { name: round, in: query, schema: { type: integer, minimum: 1, maximum: 1000 } }
+        - { name: entry_id, in: query, schema: { $ref: '#/components/schemas/Id' } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Rencontres
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Page' }
+                  - { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Match' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /matches/{match_id}:
+    parameters:
+      - { $ref: '#/components/parameters/MatchId' }
+    get:
+      operationId: getMatch
+      tags: [Rencontres]
+      summary: Lire une rencontre
+      security: [{}, { session: [] }, { token: [] }]
+      responses:
+        '200':
+          description: Rencontre
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      operationId: scheduleMatch
+      tags: [Rencontres]
+      summary: Planifier une rencontre
+      description: Réservé à un organisateur ou un arbitre.
+      parameters:
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/merge-patch+json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scheduled_at]
+              properties: { scheduled_at: { type: [string, 'null'], format: date-time } }
+      responses:
+        '200':
+          description: Rencontre planifiée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/Stale' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /matches/{match_id}/start:
+    parameters:
+      - { $ref: '#/components/parameters/MatchId' }
+    post:
+      operationId: startMatch
+      tags: [Rencontres]
+      summary: Lancer une rencontre
+      description: La première rencontre lancée fait passer l'étape à `running`.
+      responses:
+        '200':
+          description: Rencontre en cours
+          content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /matches/{match_id}/reports:
+    parameters:
+      - { $ref: '#/components/parameters/MatchId' }
+    get:
+      operationId: listReports
+      tags: [Rencontres]
+      summary: Lire les scores déclarés
+      description: Réservé aux participants de la rencontre et aux arbitres.
+      responses:
+        '200':
+          description: Scores déclarés
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, items: { $ref: '#/components/schemas/Report' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: reportScore
+      tags: [Rencontres]
+      summary: Déclarer un score
+      description: |
+        Au premier score, la rencontre passe à `reported`. Le score identique de l'autre camp la
+        termine ; un score différent ouvre un litige (`disputed`). Déclarer à nouveau remplace son
+        propre score tant que la rencontre n'est pas terminée.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ReportInput' } } }
+      responses:
+        '200':
+          description: Rencontre après prise en compte
+          content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /matches/{match_id}/result:
+    parameters:
+      - { $ref: '#/components/parameters/MatchId' }
+    put:
+      operationId: setResult
+      tags: [Rencontres]
+      summary: Fixer ou corriger le résultat
+      description: |
+        Réservé aux arbitres. `reason` est obligatoire pour corriger une rencontre terminée.
+        Refusé si une rencontre alimentée a commencé (`downstream-started`).
+      parameters:
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ResultInput' } } }
+      responses:
+        '200':
+          description: Rencontre terminée
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/Stale' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /matches/{match_id}/vetoes:
+    parameters:
+      - { $ref: '#/components/parameters/MatchId' }
+    post:
+      operationId: vetoMap
+      tags: [Rencontres]
+      summary: Bannir ou choisir une carte
+      description: |
+        Applique l'action suivante de `ruleset.veto`. L'API vérifie que c'est le tour du camp
+        (`not-your-turn`). La dernière carte (`decider`) est ajoutée automatiquement.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [map_id]
+              properties: { map_id: { $ref: '#/components/schemas/Id' } }
+      responses:
+        '200':
+          description: Rencontre avec son veto
+          content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+  /stages/{stage_id}/challenges:
+    parameters:
+      - { $ref: '#/components/parameters/StageId' }
+    get:
+      operationId: listChallenges
+      tags: [Ladder]
+      summary: Lister les défis
+      security: []
+      parameters:
+        - { name: state, in: query, schema: { $ref: '#/components/schemas/ChallengeState' } }
+        - { name: entry_id, in: query, schema: { $ref: '#/components/schemas/Id' } }
+        - { $ref: '#/components/parameters/Limit' }
+        - { $ref: '#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: Défis, du plus récent au plus ancien
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Page' }
+                  - { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Challenge' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Invalid' }
+    post:
+      operationId: createChallenge
+      tags: [Ladder]
+      summary: Lancer un défi
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ChallengeInput' } } }
+      responses:
+        '201':
+          description: Défi proposé
+          headers: { Location: { $ref: '#/components/headers/Location' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Challenge' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /challenges/{challenge_id}:
+    parameters:
+      - { name: challenge_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    get:
+      operationId: getChallenge
+      tags: [Ladder]
+      summary: Lire un défi
+      security: []
+      responses:
+        '200':
+          description: Défi
+          content: { application/json: { schema: { $ref: '#/components/schemas/Challenge' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /challenges/{challenge_id}/responses:
+    parameters:
+      - { name: challenge_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    post:
+      operationId: respondToChallenge
+      tags: [Ladder]
+      summary: Accepter, refuser, négocier ou annuler
+      description: |
+        `accept`, `decline` et `counter` reviennent au camp attendu ; `cancel` à l'auteur du défi.
+        `counter` propose une autre date et passe la main à l'autre camp. `accept` crée la rencontre.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [action]
+              properties:
+                action: { type: string, enum: [accept, decline, counter, cancel] }
+                proposed_for: { type: string, format: date-time, description: Obligatoire avec `counter` }
+                message: { type: string, maxLength: 1000 }
+      responses:
+        '200':
+          description: Défi après la réponse
+          content: { application/json: { schema: { $ref: '#/components/schemas/Challenge' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: ptournois_session }
+    token: { type: http, scheme: bearer, description: "Jeton personnel. La portée `write` est exigée hors `GET`." }
+
+  parameters:
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    Cursor: { name: cursor, in: query, description: Valeur de `next_cursor`, schema: { type: string, minLength: 1, maxLength: 500 } }
+    Query: { name: q, in: query, description: Recherche dans le nom, schema: { type: string, minLength: 1, maxLength: 100 } }
+    IfMatch: { name: If-Match, in: header, description: "`ETag` de la version lue", schema: { type: string } }
+    TeamId: { name: team_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    TournamentId: { name: tournament_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    EntryId: { name: entry_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    StageId: { name: stage_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    MatchId: { name: match_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+
+  headers:
+    SessionCookie: { description: Cookie de session, schema: { type: string } }
+    Location: { description: Adresse de la ressource créée, schema: { type: string, format: uri-reference } }
+    ETag: { description: Version de la ressource, schema: { type: string } }
+
+  responses:
+    Unauthorized:
+      description: Authentification absente ou refusée (`unauthenticated`, `invalid-credentials`)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Forbidden:
+      description: Droits insuffisants (`forbidden`, `account-suspended`, `origin-not-allowed`)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    NotFound:
+      description: Ressource absente ou invisible (`not-found`)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Conflict:
+      description: |
+        État incompatible : `already-exists`, `invalid-transition`, `tournament-locked`, `stage-locked`,
+        `registration-closed`, `player-already-entered`, `not-enough-entries`, `match-not-ready`,
+        `downstream-started`, `round-not-complete`, `stage-not-complete`, `stage-complete`,
+        `not-your-turn`, `challenge-already-open`, `challenge-limit-reached`, `rating-gap-too-large`,
+        `rematch-too-soon`, `owner-cannot-leave`
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Stale:
+      description: La ressource a changé depuis la lecture (`stale-version`)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Invalid:
+      description: Requête invalide (`validation-failed`, `invalid-config`, `invalid-result`, `draw-not-allowed`)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    TooMany:
+      description: Trop de tentatives (`rate-limited`)
+      headers: { Retry-After: { description: Secondes à attendre, schema: { type: integer } } }
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+    Unavailable:
+      description: Service indisponible (`unavailable`)
+      content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+
+  schemas:
+    # ── Commun ──
+    Id: { type: string, format: uuid, examples: [01939f2e-7c1a-7d3e-9a52-0f6a4c1b2d3e] }
+    Timestamp: { type: string, format: date-time }
+    NullableTimestamp: { type: [string, 'null'], format: date-time }
+    Country: { type: [string, 'null'], pattern: '^[A-Z]{2}$', description: Code ISO 3166-1 alpha-2 }
+    Password: { type: string, format: password, minLength: 10, maxLength: 200 }
+    Problem:
+      type: object
+      description: Erreur RFC 9457.
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri-reference, examples: [/problems/downstream-started] }
+        title: { type: string }
+        status: { type: integer, minimum: 400, maximum: 599 }
+        code: { type: string, pattern: '^[a-z]+(-[a-z]+)*$' }
+        detail: { type: string }
+        instance: { type: string, format: uri-reference }
+        errors:
+          type: array
+          description: Détail par champ, pour `validation-failed`
+          items:
+            type: object
+            required: [pointer, detail]
+            properties:
+              pointer: { type: string, description: JSON Pointer vers le champ, examples: [/ruleset/best_of] }
+              detail: { type: string }
+    Page:
+      type: object
+      required: [items, next_cursor]
+      properties:
+        items: { type: array, items: {} }
+        next_cursor: { type: [string, 'null'] }
+    Health:
+      type: object
+      required: [status, implementation, contract_version]
+      properties:
+        status: { type: string, enum: [ok] }
+        implementation: { type: string, enum: [php, rust, go] }
+        contract_version: { type: string, examples: [1.0.0] }
+
+    # ── Comptes ──
+    GlobalRole: { type: [string, 'null'], enum: [admin, tournament_admin, community_manager, null] }
+    Account:
+      type: object
+      required: [id, email, locale, global_role, status, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        email: { type: [string, 'null'], format: email }
+        locale: { type: string }
+        global_role: { $ref: '#/components/schemas/GlobalRole' }
+        status: { type: string, enum: [active, suspended] }
+        suspension_reason: { type: [string, 'null'] }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+    AccountPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        global_role: { $ref: '#/components/schemas/GlobalRole' }
+        status: { type: string, enum: [active, suspended] }
+        suspension_reason: { type: [string, 'null'], maxLength: 500 }
+    Me:
+      type: object
+      required: [account, player]
+      properties:
+        account: { $ref: '#/components/schemas/Account' }
+        player: { oneOf: [{ $ref: '#/components/schemas/Player' }, { type: 'null' }] }
+    MePatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        locale: { type: string, enum: [fr, en, it] }
+        password: { $ref: '#/components/schemas/Password' }
+        current_password: { type: string, format: password, maxLength: 200 }
+    RegisterInput:
+      type: object
+      additionalProperties: false
+      required: [email, password, handle]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { $ref: '#/components/schemas/Password' }
+        handle: { $ref: '#/components/schemas/Handle' }
+        locale: { type: string, enum: [fr, en, it], default: fr }
+    LoginInput:
+      type: object
+      additionalProperties: false
+      required: [identifier, password]
+      properties:
+        identifier: { type: string, minLength: 1, maxLength: 254 }
+        password: { type: string, format: password, minLength: 1, maxLength: 200 }
+    TokenScope: { type: string, enum: [read, write] }
+    Token:
+      type: object
+      required: [id, name, scopes, created_at, last_used_at, expires_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        scopes: { type: array, items: { $ref: '#/components/schemas/TokenScope' } }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+        last_used_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        expires_at: { $ref: '#/components/schemas/NullableTimestamp' }
+    TokenInput:
+      type: object
+      additionalProperties: false
+      required: [name, scopes]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        scopes: { type: array, minItems: 1, uniqueItems: true, items: { $ref: '#/components/schemas/TokenScope' } }
+        expires_at: { $ref: '#/components/schemas/NullableTimestamp' }
+    TokenCreated:
+      allOf:
+        - { $ref: '#/components/schemas/Token' }
+        - { type: object, required: [token], properties: { token: { type: string, description: Valeur en clair } } }
+
+    # ── Joueurs et équipes ──
+    Handle: { type: string, minLength: 1, maxLength: 40 }
+    GameAccounts: { type: object, description: Identifiants par plateforme, additionalProperties: { type: string, maxLength: 100 }, examples: [{ steam: '76561197960287930' }] }
+    Player:
+      type: object
+      required: [id, handle, country, game_accounts, has_account]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        handle: { $ref: '#/components/schemas/Handle' }
+        country: { $ref: '#/components/schemas/Country' }
+        game_accounts: { $ref: '#/components/schemas/GameAccounts' }
+        has_account: { type: boolean }
+    PlayerInput:
+      type: object
+      additionalProperties: false
+      required: [handle]
+      properties:
+        handle: { $ref: '#/components/schemas/Handle' }
+        country: { $ref: '#/components/schemas/Country' }
+        game_accounts: { $ref: '#/components/schemas/GameAccounts' }
+    PlayerPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        handle: { $ref: '#/components/schemas/Handle' }
+        country: { $ref: '#/components/schemas/Country' }
+        game_accounts: { $ref: '#/components/schemas/GameAccounts' }
+    PlayerRef:
+      type: object
+      required: [id, handle]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        handle: { type: string }
+    Team:
+      type: object
+      required: [id, name, tag, country, owner, archived]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        tag: { type: string }
+        country: { $ref: '#/components/schemas/Country' }
+        owner: { oneOf: [{ $ref: '#/components/schemas/PlayerRef' }, { type: 'null' }] }
+        archived: { type: boolean }
+    TeamInput:
+      type: object
+      additionalProperties: false
+      required: [name, tag]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        tag: { type: string, minLength: 1, maxLength: 20 }
+        country: { $ref: '#/components/schemas/Country' }
+    TeamPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        tag: { type: string, minLength: 1, maxLength: 20 }
+        country: { $ref: '#/components/schemas/Country' }
+        owner_player_id: { $ref: '#/components/schemas/Id' }
+    TeamRole: { type: string, enum: [captain, member, substitute] }
+    TeamMember:
+      type: object
+      required: [id, player, game_id, role, active, joined_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        player: { $ref: '#/components/schemas/PlayerRef' }
+        game_id: { type: [string, 'null'], format: uuid, description: "`null` : tous les jeux" }
+        role: { $ref: '#/components/schemas/TeamRole' }
+        active: { type: boolean }
+        joined_at: { $ref: '#/components/schemas/Timestamp' }
+    TeamMemberInput:
+      type: object
+      additionalProperties: false
+      required: [player_id]
+      properties:
+        player_id: { $ref: '#/components/schemas/Id' }
+        game_id: { type: [string, 'null'], format: uuid }
+        role: { $ref: '#/components/schemas/TeamRole' }
+
+    # ── Catalogue ──
+    Game:
+      type: object
+      required: [id, name, abbreviation]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        name: { type: string }
+        abbreviation: { type: string }
+    GameDetail:
+      allOf:
+        - { $ref: '#/components/schemas/Game' }
+        - type: object
+          required: [maps, options]
+          properties:
+            maps:
+              type: array
+              items:
+                type: object
+                required: [id, name, archived]
+                properties: { id: { $ref: '#/components/schemas/Id' }, name: { type: string }, archived: { type: boolean } }
+            options:
+              type: array
+              items:
+                type: object
+                required: [id, kind, name, archived]
+                properties:
+                  id: { $ref: '#/components/schemas/Id' }
+                  kind: { type: string, enum: [race, hero] }
+                  name: { type: string }
+                  archived: { type: boolean }
+    GameInput:
+      type: object
+      additionalProperties: false
+      required: [name, maps, options]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        abbreviation: { type: string, maxLength: 20 }
+        maps: { type: array, maxItems: 500, uniqueItems: true, items: { type: string, minLength: 1, maxLength: 60 } }
+        options:
+          type: array
+          maxItems: 500
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, name]
+            properties:
+              kind: { type: string, enum: [race, hero] }
+              name: { type: string, minLength: 1, maxLength: 60 }
+    PresetInput:
+      type: object
+      additionalProperties: false
+      required: [name, participation, ruleset, stages]
+      properties:
+        game_id: { type: [string, 'null'], format: uuid }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        participation: { $ref: '#/components/schemas/Participation' }
+        ruleset: { $ref: '#/components/schemas/Ruleset' }
+        stages: { type: array, minItems: 1, maxItems: 10, items: { $ref: '#/components/schemas/StageInput' } }
+    Preset:
+      type: object
+      required: [id, game_id, name, participation, ruleset, stages]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        game_id: { type: [string, 'null'], format: uuid }
+        name: { type: string }
+        participation: { $ref: '#/components/schemas/Participation' }
+        ruleset: { $ref: '#/components/schemas/Ruleset' }
+        stages: { type: array, items: { $ref: '#/components/schemas/StageInput' } }
+
+    # ── Règles de rencontre ──
+    Participation: { type: string, enum: [solo, team, coop] }
+    BestOf: { type: integer, minimum: 1, maximum: 99 }
+    Ruleset:
+      type: object
+      description: Voir domain.md, § 3.
+      additionalProperties: false
+      required: [structure, roster_size, best_of, decision, result_unit]
+      properties:
+        structure: { type: string, enum: [duel, ffa, score_attack] }
+        roster_size: { type: integer, minimum: 1, maximum: 100 }
+        substitutes: { type: integer, minimum: 0, maximum: 100, default: 0 }
+        best_of: { $ref: '#/components/schemas/BestOf' }
+        decision: { type: string, enum: [games, aggregate, games_then_aggregate] }
+        result_unit: { type: string, enum: [score, time, placement] }
+        option_kind: { type: string, enum: [none, race, hero], default: none }
+        map_pool: { type: array, maxItems: 100, uniqueItems: true, items: { $ref: '#/components/schemas/Id' } }
+        veto: { type: array, maxItems: 100, items: { type: string, enum: [ban_a, ban_b, pick_a, pick_b, decider] } }
+        confirmation: { type: string, enum: [opponent, referee], default: opponent }
+        auto_confirm_after: { type: [integer, 'null'], minimum: 1, maximum: 10080, description: Minutes avant validation d'un score sans réponse }
+        evidence_required: { type: boolean, default: false }
+
+    # ── Tournois ──
+    TournamentState: { type: string, enum: [draft, registration_open, registration_closed, in_progress, completed, cancelled] }
+    RegistrationMode: { type: string, enum: [open, approval, invite] }
+    Slug: { type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 80 }
+    Tournament:
+      type: object
+      required: [id, slug, name, game, participation, state, capacity, entry_count, starts_at, version]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        slug: { $ref: '#/components/schemas/Slug' }
+        name: { type: string }
+        game: { $ref: '#/components/schemas/Game' }
+        participation: { $ref: '#/components/schemas/Participation' }
+        state: { $ref: '#/components/schemas/TournamentState' }
+        capacity: { type: [integer, 'null'], description: "`null` : illimitée" }
+        entry_count: { type: integer, minimum: 0, description: Participants acceptés }
+        starts_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        version: { type: integer, minimum: 1 }
+    TournamentDetail:
+      allOf:
+        - { $ref: '#/components/schemas/Tournament' }
+        - type: object
+          required: [description, ruleset, registration_mode, check_in, stages, started_at, completed_at]
+          properties:
+            description: { type: string }
+            ruleset: { $ref: '#/components/schemas/Ruleset' }
+            registration_mode: { $ref: '#/components/schemas/RegistrationMode' }
+            check_in: { $ref: '#/components/schemas/CheckIn' }
+            cancel_reason: { type: [string, 'null'] }
+            stages: { type: array, items: { $ref: '#/components/schemas/Stage' } }
+            started_at: { $ref: '#/components/schemas/NullableTimestamp' }
+            completed_at: { $ref: '#/components/schemas/NullableTimestamp' }
+    CheckIn:
+      type: [object, 'null']
+      additionalProperties: false
+      required: [opens_at, closes_at]
+      properties:
+        opens_at: { $ref: '#/components/schemas/Timestamp' }
+        closes_at: { $ref: '#/components/schemas/Timestamp' }
+    TournamentInput:
+      type: object
+      additionalProperties: false
+      required: [name, game_id]
+      anyOf:
+        - required: [preset_id]
+        - required: [participation, ruleset, stages]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        slug: { $ref: '#/components/schemas/Slug' }
+        description: { type: string, maxLength: 20000 }
+        game_id: { $ref: '#/components/schemas/Id' }
+        preset_id: { $ref: '#/components/schemas/Id' }
+        participation: { $ref: '#/components/schemas/Participation' }
+        ruleset: { $ref: '#/components/schemas/Ruleset' }
+        stages: { type: array, minItems: 1, maxItems: 10, items: { $ref: '#/components/schemas/StageInput' } }
+        capacity: { type: [integer, 'null'], minimum: 2, maximum: 100000 }
+        registration_mode: { $ref: '#/components/schemas/RegistrationMode' }
+        check_in: { $ref: '#/components/schemas/CheckIn' }
+        starts_at: { $ref: '#/components/schemas/NullableTimestamp' }
+    TournamentPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        slug: { $ref: '#/components/schemas/Slug' }
+        description: { type: string, maxLength: 20000 }
+        game_id: { $ref: '#/components/schemas/Id' }
+        participation: { $ref: '#/components/schemas/Participation' }
+        ruleset: { $ref: '#/components/schemas/Ruleset' }
+        capacity: { type: [integer, 'null'], minimum: 2, maximum: 100000 }
+        registration_mode: { $ref: '#/components/schemas/RegistrationMode' }
+        check_in: { $ref: '#/components/schemas/CheckIn' }
+        starts_at: { $ref: '#/components/schemas/NullableTimestamp' }
+    StaffRole: { type: string, enum: [owner, organizer, referee] }
+    Staff:
+      type: object
+      required: [account_id, player, role]
+      properties:
+        account_id: { $ref: '#/components/schemas/Id' }
+        player: { oneOf: [{ $ref: '#/components/schemas/PlayerRef' }, { type: 'null' }] }
+        role: { $ref: '#/components/schemas/StaffRole' }
+
+    # ── Participants ──
+    EntryState: { type: string, enum: [pending, accepted, waitlisted, rejected, checked_in, active, eliminated, finished, withdrawn, disqualified] }
+    Roster:
+      type: array
+      maxItems: 200
+      items:
+        type: object
+        additionalProperties: false
+        required: [player_id, role]
+        properties:
+          player_id: { $ref: '#/components/schemas/Id' }
+          role: { type: string, enum: [starter, substitute] }
+    Entry:
+      type: object
+      required: [id, tournament_id, kind, player_id, team_id, display_name, state, seed, final_rank, members, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        tournament_id: { $ref: '#/components/schemas/Id' }
+        kind: { $ref: '#/components/schemas/Participation' }
+        player_id: { type: [string, 'null'], format: uuid }
+        team_id: { type: [string, 'null'], format: uuid }
+        display_name: { type: string }
+        state: { $ref: '#/components/schemas/EntryState' }
+        state_reason: { type: [string, 'null'] }
+        seed: { type: [integer, 'null'], minimum: 1 }
+        final_rank: { type: [integer, 'null'], minimum: 1 }
+        members:
+          type: array
+          items:
+            type: object
+            required: [player, role]
+            properties:
+              player: { $ref: '#/components/schemas/PlayerRef' }
+              role: { type: string, enum: [starter, substitute] }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+    EntryInput:
+      type: object
+      description: "`player_id` en solo, `team_id` en équipe, `display_name` en coop."
+      additionalProperties: false
+      properties:
+        player_id: { $ref: '#/components/schemas/Id' }
+        team_id: { $ref: '#/components/schemas/Id' }
+        display_name: { type: string, minLength: 1, maxLength: 60 }
+        members: { $ref: '#/components/schemas/Roster' }
+      oneOf:
+        - required: [player_id]
+        - required: [team_id]
+        - required: [display_name, members]
+    SeedsInput:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [method, entry_ids]
+          properties:
+            method: { type: string, const: manual }
+            entry_ids: { type: array, minItems: 1, uniqueItems: true, items: { $ref: '#/components/schemas/Id' } }
+        - type: object
+          additionalProperties: false
+          required: [method]
+          properties:
+            method: { type: string, const: random }
+    SeedList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [seed, entry]
+            properties:
+              seed: { type: integer, minimum: 1 }
+              entry: { $ref: '#/components/schemas/EntryRef' }
+    EntryRef:
+      type: object
+      required: [id, display_name]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        display_name: { type: string }
+
+    # ── Étapes ──
+    StageType: { type: string, enum: [round_robin, single_elimination, double_elimination, swiss, ffa_points, ladder] }
+    StageState: { type: string, enum: [pending, ready, running, completed] }
+    TieBreaker: { type: string, enum: [points, head_to_head, game_diff, score_diff, score_for, wins, losses, buchholz, countback, last_game] }
+    TieBreakers: { type: array, minItems: 1, uniqueItems: true, items: { $ref: '#/components/schemas/TieBreaker' }, description: "`seed` est toujours ajouté à la fin" }
+    Points:
+      type: object
+      additionalProperties: false
+      required: [win, draw, loss, forfeit]
+      properties:
+        win: { type: integer, minimum: 0, maximum: 1000 }
+        draw: { type: integer, minimum: 0, maximum: 1000 }
+        loss: { type: integer, minimum: 0, maximum: 1000 }
+        forfeit: { type: integer, minimum: -1000, maximum: 1000 }
+    BestOfOverrides:
+      type: array
+      maxItems: 50
+      items:
+        type: object
+        additionalProperties: false
+        required: [bracket, best_of]
+        properties:
+          bracket: { type: string, enum: [winners, losers, final, third_place] }
+          rounds_from_end: { type: integer, minimum: 1, maximum: 20, description: "1 : dernier tour ; absent : tous les tours" }
+          best_of: { $ref: '#/components/schemas/BestOf' }
+    RoundRobinConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        groups: { type: integer, minimum: 1, maximum: 128, default: 1 }
+        legs: { type: integer, minimum: 1, maximum: 2, default: 1 }
+        best_of: { $ref: '#/components/schemas/BestOf' }
+        points: { $ref: '#/components/schemas/Points' }
+        tie_breakers: { $ref: '#/components/schemas/TieBreakers' }
+        on_withdrawal: { type: string, enum: [forfeit_remaining, void_all], default: forfeit_remaining }
+    SingleEliminationConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        best_of: { $ref: '#/components/schemas/BestOf' }
+        best_of_overrides: { $ref: '#/components/schemas/BestOfOverrides' }
+        third_place_match: { type: boolean, default: false }
+        stop_at: { type: integer, enum: [1, 2, 4, 8, 16, 32, 64, 128], default: 1 }
+    DoubleEliminationConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        best_of: { $ref: '#/components/schemas/BestOf' }
+        best_of_overrides: { $ref: '#/components/schemas/BestOfOverrides' }
+        grand_final: { type: string, enum: [single, reset], default: single }
+        losers_from_round: { type: integer, minimum: 1, maximum: 6, default: 1 }
+    SwissConfig:
+      type: object
+      additionalProperties: false
+      dependentRequired:
+        wins_to_advance: [losses_to_eliminate]
+        losses_to_eliminate: [wins_to_advance]
+        best_of_decisive: [wins_to_advance]
+      properties:
+        rounds: { type: integer, minimum: 1, maximum: 128 }
+        wins_to_advance: { type: integer, minimum: 1, maximum: 20 }
+        losses_to_eliminate: { type: integer, minimum: 1, maximum: 20 }
+        first_round: { type: string, enum: [slide, fold], default: slide }
+        points: { $ref: '#/components/schemas/Points' }
+        best_of: { $ref: '#/components/schemas/BestOf' }
+        best_of_decisive: { $ref: '#/components/schemas/BestOf' }
+        tie_breakers: { $ref: '#/components/schemas/TieBreakers' }
+    FfaPointsConfig:
+      type: object
+      additionalProperties: false
+      required: [heat_size, points_table, rounds]
+      properties:
+        heat_size: { type: integer, minimum: 2, maximum: 256 }
+        points_table: { type: array, minItems: 1, maxItems: 256, items: { type: integer, minimum: 0, maximum: 100000 } }
+        carry_points: { type: boolean, default: false }
+        tie_breakers: { $ref: '#/components/schemas/TieBreakers' }
+        rounds:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              games: { type: integer, minimum: 1, maximum: 100, default: 1 }
+              heat_size: { type: integer, minimum: 2, maximum: 256 }
+              advance_per_heat: { type: integer, minimum: 1, maximum: 255 }
+              best_next: { type: integer, minimum: 0, maximum: 128, default: 0 }
+    LadderConfig:
+      type: object
+      additionalProperties: false
+      properties:
+        rating_system: { type: string, enum: [elo], default: elo }
+        initial_rating: { type: integer, minimum: 0, maximum: 100000, default: 1000 }
+        k_factor: { type: integer, minimum: 1, maximum: 100, default: 32 }
+        max_diff: { type: integer, minimum: 1, maximum: 4000, default: 400 }
+        max_open_challenges: { type: [integer, 'null'], minimum: 1, maximum: 100, default: 3 }
+        max_rating_gap: { type: [integer, 'null'], minimum: 1, maximum: 100000, default: null }
+        challenge_expiry_hours: { type: [integer, 'null'], minimum: 1, maximum: 8760, default: 72 }
+        rematch_cooldown_hours: { type: [integer, 'null'], minimum: 1, maximum: 8760, default: 24 }
+        inactivity_days: { type: [integer, 'null'], minimum: 1, maximum: 3650, default: 30 }
+    Qualification:
+      description: "Règle vers l'étape suivante ; `null` pour la dernière."
+      oneOf:
+        - type: 'null'
+        - type: object
+          additionalProperties: false
+          required: [per_group]
+          properties:
+            per_group: { type: integer, minimum: 1, maximum: 256 }
+            best_next: { type: integer, minimum: 0, maximum: 128, default: 0 }
+            avoid_same_group: { type: boolean, default: false }
+        - type: object
+          description: Suisse avec seuils
+          additionalProperties: false
+          required: [all_advanced]
+          properties: { all_advanced: { type: boolean, const: true } }
+    StageInput:
+      type: object
+      required: [name, type]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        type: { $ref: '#/components/schemas/StageType' }
+        qualification: { $ref: '#/components/schemas/Qualification' }
+      oneOf:
+        - { title: Poules, required: [type], properties: { type: { const: round_robin }, config: { $ref: '#/components/schemas/RoundRobinConfig' } } }
+        - { title: Élimination simple, required: [type], properties: { type: { const: single_elimination }, config: { $ref: '#/components/schemas/SingleEliminationConfig' } } }
+        - { title: Double élimination, required: [type], properties: { type: { const: double_elimination }, config: { $ref: '#/components/schemas/DoubleEliminationConfig' } } }
+        - { title: Suisse, required: [type], properties: { type: { const: swiss }, config: { $ref: '#/components/schemas/SwissConfig' } } }
+        - { title: FFA à points, required: [type, config], properties: { type: { const: ffa_points }, config: { $ref: '#/components/schemas/FfaPointsConfig' } } }
+        - { title: Ladder, required: [type], properties: { type: { const: ladder }, config: { $ref: '#/components/schemas/LadderConfig' } } }
+      unevaluatedProperties: false
+    Stage:
+      type: object
+      required: [id, tournament_id, position, name, type, config, qualification, state, version]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        tournament_id: { $ref: '#/components/schemas/Id' }
+        position: { type: integer, minimum: 1 }
+        name: { type: string }
+        type: { $ref: '#/components/schemas/StageType' }
+        config: { type: object, description: "Configuration complète, valeurs par défaut comprises" }
+        qualification: { $ref: '#/components/schemas/Qualification' }
+        state: { $ref: '#/components/schemas/StageState' }
+        version: { type: integer, minimum: 1 }
+    GroupKind: { type: string, enum: [pool, winners, losers, final, third_place, swiss, ffa, ladder] }
+    Standings:
+      type: object
+      required: [final, groups]
+      properties:
+        final: { type: boolean, description: Vrai quand l'étape est terminée }
+        groups:
+          type: array
+          items:
+            type: object
+            required: [kind, number, rows]
+            properties:
+              kind: { $ref: '#/components/schemas/GroupKind' }
+              number: { type: integer, minimum: 1 }
+              rows: { type: array, items: { $ref: '#/components/schemas/StandingRow' } }
+    StandingRow:
+      type: object
+      description: Les statistiques sans objet pour le format sont absentes.
+      required: [rank, entry, status]
+      properties:
+        rank: { type: integer, minimum: 1 }
+        entry: { $ref: '#/components/schemas/EntryRef' }
+        status: { type: string, enum: [active, advanced, eliminated, withdrawn] }
+        placement:
+          type: object
+          description: Palier partagé, pour les arbres
+          required: [from, to]
+          properties: { from: { type: integer, minimum: 1 }, to: { type: integer, minimum: 1 } }
+        played: { type: integer }
+        wins: { type: integer }
+        draws: { type: integer }
+        losses: { type: integer }
+        points: { type: integer }
+        game_diff: { type: integer }
+        score_diff: { type: integer }
+        buchholz: { type: integer }
+        rating: { type: integer }
+        inactive: { type: boolean, description: Ladder }
+
+    # ── Rencontres ──
+    MatchState: { type: string, enum: [pending, ready, live, reported, disputed, completed, cancelled] }
+    GameValues:
+      type: array
+      description: |
+        Une valeur par place, dans l'ordre : score, temps en millisecondes ou position selon
+        `result_unit`. `null` : non classé.
+      minItems: 2
+      maxItems: 256
+      items: { type: [integer, 'null'], minimum: 0 }
+    GameInputResult:
+      type: object
+      additionalProperties: false
+      required: [values]
+      properties:
+        values: { $ref: '#/components/schemas/GameValues' }
+        map_id: { type: [string, 'null'], format: uuid }
+        option_ids: { type: array, maxItems: 256, description: Choix de chaque place, items: { type: [string, 'null'], format: uuid } }
+    MatchSlot:
+      type: object
+      required: [number, source, entry, score, result, forfeited]
+      properties:
+        number: { type: integer, minimum: 1 }
+        source:
+          type: object
+          required: [type]
+          properties:
+            type: { type: string, enum: [seed, winner, loser, entry, empty] }
+            seed: { type: integer, minimum: 1 }
+            match_id: { $ref: '#/components/schemas/Id' }
+            match_key: { type: string }
+        entry: { oneOf: [{ $ref: '#/components/schemas/EntryRef' }, { type: 'null' }] }
+        score: { type: [integer, 'null'], description: "Manches gagnées, somme ou points selon la décision" }
+        result: { type: [string, 'null'], enum: [win, loss, draw, null] }
+        rank: { type: [integer, 'null'], minimum: 1, description: Place dans un heat }
+        forfeited: { type: boolean }
+    Match:
+      type: object
+      required: [id, stage_id, key, group, round, position, best_of, state, outcome, slots, games, scheduled_at, completed_at, version]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        stage_id: { $ref: '#/components/schemas/Id' }
+        key: { type: string, examples: [W-R1-M4] }
+        group:
+          type: object
+          required: [kind, number]
+          properties: { kind: { $ref: '#/components/schemas/GroupKind' }, number: { type: integer, minimum: 1 } }
+        round: { type: integer, minimum: 1 }
+        position: { type: integer, minimum: 1 }
+        best_of: { $ref: '#/components/schemas/BestOf' }
+        state: { $ref: '#/components/schemas/MatchState' }
+        outcome: { type: [string, 'null'], enum: [played, forfeit, double_forfeit, bye, null] }
+        slots: { type: array, items: { $ref: '#/components/schemas/MatchSlot' } }
+        games:
+          type: array
+          items:
+            type: object
+            required: [number, values]
+            properties:
+              number: { type: integer, minimum: 1 }
+              values: { $ref: '#/components/schemas/GameValues' }
+              map_id: { type: [string, 'null'], format: uuid }
+              option_ids: { type: array, items: { type: [string, 'null'], format: uuid } }
+        vetoes:
+          type: array
+          items:
+            type: object
+            required: [step, slot, action, map_id]
+            properties:
+              step: { type: integer, minimum: 1 }
+              slot: { type: [integer, 'null'] }
+              action: { type: string, enum: [ban, pick, decider] }
+              map_id: { $ref: '#/components/schemas/Id' }
+        scheduled_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        completed_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        version: { type: integer, minimum: 1 }
+    MatchList:
+      type: object
+      required: [items]
+      properties: { items: { type: array, items: { $ref: '#/components/schemas/Match' } } }
+    ReportInput:
+      type: object
+      additionalProperties: false
+      required: [games]
+      properties:
+        games: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/GameInputResult' } }
+        evidence_url: { type: string, format: uri, maxLength: 2000 }
+        note: { type: string, maxLength: 1000 }
+    Report:
+      type: object
+      required: [slot, games, evidence_url, note, created_at]
+      properties:
+        slot: { type: integer, minimum: 1 }
+        games: { type: array, items: { $ref: '#/components/schemas/GameInputResult' } }
+        evidence_url: { type: [string, 'null'], format: uri }
+        note: { type: string }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
+    ResultInput:
+      description: Soit les manches jouées, soit les places forfaites.
+      oneOf:
+        - type: object
+          title: Joué
+          additionalProperties: false
+          required: [games]
+          properties:
+            games: { type: array, minItems: 1, maxItems: 100, items: { $ref: '#/components/schemas/GameInputResult' } }
+            reason: { type: string, minLength: 1, maxLength: 500 }
+        - type: object
+          title: Forfait
+          additionalProperties: false
+          required: [forfeits]
+          properties:
+            forfeits: { type: array, minItems: 1, maxItems: 256, uniqueItems: true, items: { type: integer, minimum: 1 }, description: Numéros des places forfaites }
+            reason: { type: string, minLength: 1, maxLength: 500 }
+
+    # ── Ladder ──
+    ChallengeState: { type: string, enum: [proposed, accepted, declined, expired, cancelled] }
+    ChallengeInput:
+      type: object
+      additionalProperties: false
+      required: [challenged_entry_id, proposed_for]
+      properties:
+        challenged_entry_id: { $ref: '#/components/schemas/Id' }
+        proposed_for: { $ref: '#/components/schemas/Timestamp' }
+        message: { type: string, maxLength: 1000 }
+    Challenge:
+      type: object
+      required: [id, stage_id, challenger, challenged, awaiting_entry_id, state, proposed_for, message, expires_at, match_id, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        stage_id: { $ref: '#/components/schemas/Id' }
+        challenger: { $ref: '#/components/schemas/EntryRef' }
+        challenged: { $ref: '#/components/schemas/EntryRef' }
+        awaiting_entry_id: { $ref: '#/components/schemas/Id' }
+        state: { $ref: '#/components/schemas/ChallengeState' }
+        proposed_for: { $ref: '#/components/schemas/Timestamp' }
+        message: { type: string }
+        expires_at: { $ref: '#/components/schemas/NullableTimestamp' }
+        match_id: { type: [string, 'null'], format: uuid }
+        created_at: { $ref: '#/components/schemas/Timestamp' }

@@ -1,0 +1,24 @@
+{
+  "name": "single-elimination/generate-06",
+  "description": "Arbre de 6 participants",
+  "stage_type": "single_elimination",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {},
+  "entries": ["e1", "e2", "e3", "e4", "e5", "e6"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M1", "group": "winners", "round": 1, "position": 1, "best_of": 1, "state": "completed", "outcome": "bye", "winner": "e1", "slots": [{"source": {"type": "seed", "seed": 1}, "entry": "e1", "score": null}, {"source": {"type": "seed", "seed": 8}, "entry": "empty", "score": null}]},
+          {"key": "W-R1-M2", "group": "winners", "round": 1, "position": 2, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 4}, "entry": "e4", "score": null}, {"source": {"type": "seed", "seed": 5}, "entry": "e5", "score": null}]},
+          {"key": "W-R1-M3", "group": "winners", "round": 1, "position": 3, "best_of": 1, "state": "completed", "outcome": "bye", "winner": "e2", "slots": [{"source": {"type": "seed", "seed": 2}, "entry": "e2", "score": null}, {"source": {"type": "seed", "seed": 7}, "entry": "empty", "score": null}]},
+          {"key": "W-R1-M4", "group": "winners", "round": 1, "position": 4, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 3}, "entry": "e3", "score": null}, {"source": {"type": "seed", "seed": 6}, "entry": "e6", "score": null}]},
+          {"key": "W-R2-M1", "group": "winners", "round": 2, "position": 1, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M1"}, "entry": "e1", "score": null}, {"source": {"type": "winner", "match": "W-R1-M2"}, "entry": null, "score": null}]},
+          {"key": "W-R2-M2", "group": "winners", "round": 2, "position": 2, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M3"}, "entry": "e2", "score": null}, {"source": {"type": "winner", "match": "W-R1-M4"}, "entry": null, "score": null}]},
+          {"key": "W-R3-M1", "group": "winners", "round": 3, "position": 1, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R2-M1"}, "entry": null, "score": null}, {"source": {"type": "winner", "match": "W-R2-M2"}, "entry": null, "score": null}]}
+        ]
+      }
+    }
+  ]
+}

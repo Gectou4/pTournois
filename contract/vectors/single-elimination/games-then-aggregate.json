@@ -1,0 +1,43 @@
+{
+  "name": "single-elimination/games-then-aggregate",
+  "description": "Manches gagnées, puis somme des scores",
+  "stage_type": "single_elimination",
+  "ruleset": {"structure": "duel", "decision": "games_then_aggregate", "result_unit": "score", "best_of": 2},
+  "config": {"best_of": 2},
+  "entries": ["e1", "e2"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M1", "group": "winners", "round": 1, "position": 1, "best_of": 2, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 1}, "entry": "e1", "score": null}, {"source": {"type": "seed", "seed": 2}, "entry": "e2", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R1-M1",
+      "result": {"games": [[13, 11], [2, 13]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M1", "group": "winners", "round": 1, "position": 1, "best_of": 2, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "seed", "seed": 1}, "entry": "e1", "score": 1}, {"source": {"type": "seed", "seed": 2}, "entry": "e2", "score": 1}]}
+        ]
+      }
+    },
+    {"op": "is_complete", "expect": {"complete": true}},
+    {
+      "op": "standings",
+      "expect": {
+        "groups": [
+          {
+            "group": 1,
+            "rows": [
+              {"rank": 1, "entry": "e2", "placement": {"from": 1, "to": 1}},
+              {"rank": 2, "entry": "e1", "placement": {"from": 2, "to": 2}}
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

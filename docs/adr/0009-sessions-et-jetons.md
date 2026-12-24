@@ -1,0 +1,19 @@
+# 0009 : Cookie de session pour le navigateur, jeton pour les clients
+
+Statut : accepté, 2026-12-24
+
+## Contexte
+
+Le front est commun à trois API, et des outils externes doivent pouvoir appeler l'API.
+
+## Décision
+
+- Navigateur : cookie opaque `ptournois_session`, `HttpOnly`, `Secure`, `SameSite=Lax`. Une écriture dont l'`Origin` n'est pas autorisée est refusée.
+- Client : jeton personnel en `Authorization: Bearer`, à portée `read` ou `write`, montré une seule fois.
+- La base ne conserve que l'empreinte des sessions et des jetons.
+
+## Conséquences
+
+- Pas de JWT : une session ou un jeton se révoque immédiatement.
+- Une session ouverte sur une API est valable sur les deux autres.
+- Chaque requête authentifiée lit la base.

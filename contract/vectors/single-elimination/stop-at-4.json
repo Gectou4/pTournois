@@ -1,0 +1,151 @@
+{
+  "name": "single-elimination/stop-at-4",
+  "description": "L'arbre s'arrête quand il reste 4 participants",
+  "stage_type": "single_elimination",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {"stop_at": 4},
+  "entries": ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9", "e10", "e11", "e12", "e13"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M1", "group": "winners", "round": 1, "position": 1, "best_of": 1, "state": "completed", "outcome": "bye", "winner": "e1", "slots": [{"source": {"type": "seed", "seed": 1}, "entry": "e1", "score": null}, {"source": {"type": "seed", "seed": 16}, "entry": "empty", "score": null}]},
+          {"key": "W-R1-M2", "group": "winners", "round": 1, "position": 2, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 8}, "entry": "e8", "score": null}, {"source": {"type": "seed", "seed": 9}, "entry": "e9", "score": null}]},
+          {"key": "W-R1-M3", "group": "winners", "round": 1, "position": 3, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 4}, "entry": "e4", "score": null}, {"source": {"type": "seed", "seed": 13}, "entry": "e13", "score": null}]},
+          {"key": "W-R1-M4", "group": "winners", "round": 1, "position": 4, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 5}, "entry": "e5", "score": null}, {"source": {"type": "seed", "seed": 12}, "entry": "e12", "score": null}]},
+          {"key": "W-R1-M5", "group": "winners", "round": 1, "position": 5, "best_of": 1, "state": "completed", "outcome": "bye", "winner": "e2", "slots": [{"source": {"type": "seed", "seed": 2}, "entry": "e2", "score": null}, {"source": {"type": "seed", "seed": 15}, "entry": "empty", "score": null}]},
+          {"key": "W-R1-M6", "group": "winners", "round": 1, "position": 6, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 7}, "entry": "e7", "score": null}, {"source": {"type": "seed", "seed": 10}, "entry": "e10", "score": null}]},
+          {"key": "W-R1-M7", "group": "winners", "round": 1, "position": 7, "best_of": 1, "state": "completed", "outcome": "bye", "winner": "e3", "slots": [{"source": {"type": "seed", "seed": 3}, "entry": "e3", "score": null}, {"source": {"type": "seed", "seed": 14}, "entry": "empty", "score": null}]},
+          {"key": "W-R1-M8", "group": "winners", "round": 1, "position": 8, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 6}, "entry": "e6", "score": null}, {"source": {"type": "seed", "seed": 11}, "entry": "e11", "score": null}]},
+          {"key": "W-R2-M1", "group": "winners", "round": 2, "position": 1, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M1"}, "entry": "e1", "score": null}, {"source": {"type": "winner", "match": "W-R1-M2"}, "entry": null, "score": null}]},
+          {"key": "W-R2-M2", "group": "winners", "round": 2, "position": 2, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M3"}, "entry": null, "score": null}, {"source": {"type": "winner", "match": "W-R1-M4"}, "entry": null, "score": null}]},
+          {"key": "W-R2-M3", "group": "winners", "round": 2, "position": 3, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M5"}, "entry": "e2", "score": null}, {"source": {"type": "winner", "match": "W-R1-M6"}, "entry": null, "score": null}]},
+          {"key": "W-R2-M4", "group": "winners", "round": 2, "position": 4, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M7"}, "entry": "e3", "score": null}, {"source": {"type": "winner", "match": "W-R1-M8"}, "entry": null, "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R1-M2",
+      "result": {"games": [[13, 1]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M2", "group": "winners", "round": 1, "position": 2, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e8", "slots": [{"source": {"type": "seed", "seed": 8}, "entry": "e8", "score": 1}, {"source": {"type": "seed", "seed": 9}, "entry": "e9", "score": 0}]},
+          {"key": "W-R2-M1", "group": "winners", "round": 2, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M1"}, "entry": "e1", "score": null}, {"source": {"type": "winner", "match": "W-R1-M2"}, "entry": "e8", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R1-M3",
+      "result": {"games": [[13, 5]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M3", "group": "winners", "round": 1, "position": 3, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e4", "slots": [{"source": {"type": "seed", "seed": 4}, "entry": "e4", "score": 1}, {"source": {"type": "seed", "seed": 13}, "entry": "e13", "score": 0}]},
+          {"key": "W-R2-M2", "group": "winners", "round": 2, "position": 2, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M3"}, "entry": "e4", "score": null}, {"source": {"type": "winner", "match": "W-R1-M4"}, "entry": null, "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R1-M4",
+      "result": {"games": [[13, 11]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M4", "group": "winners", "round": 1, "position": 4, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e5", "slots": [{"source": {"type": "seed", "seed": 5}, "entry": "e5", "score": 1}, {"source": {"type": "seed", "seed": 12}, "entry": "e12", "score": 0}]},
+          {"key": "W-R2-M2", "group": "winners", "round": 2, "position": 2, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M3"}, "entry": "e4", "score": null}, {"source": {"type": "winner", "match": "W-R1-M4"}, "entry": "e5", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R1-M6",
+      "result": {"games": [[4, 13]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M6", "group": "winners", "round": 1, "position": 6, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e10", "slots": [{"source": {"type": "seed", "seed": 7}, "entry": "e7", "score": 0}, {"source": {"type": "seed", "seed": 10}, "entry": "e10", "score": 1}]},
+          {"key": "W-R2-M3", "group": "winners", "round": 2, "position": 3, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M5"}, "entry": "e2", "score": null}, {"source": {"type": "winner", "match": "W-R1-M6"}, "entry": "e10", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R1-M8",
+      "result": {"games": [[13, 9]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M8", "group": "winners", "round": 1, "position": 8, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e6", "slots": [{"source": {"type": "seed", "seed": 6}, "entry": "e6", "score": 1}, {"source": {"type": "seed", "seed": 11}, "entry": "e11", "score": 0}]},
+          {"key": "W-R2-M4", "group": "winners", "round": 2, "position": 4, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M7"}, "entry": "e3", "score": null}, {"source": {"type": "winner", "match": "W-R1-M8"}, "entry": "e6", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R2-M1",
+      "result": {"games": [[13, 9]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R2-M1", "group": "winners", "round": 2, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e1", "slots": [{"source": {"type": "winner", "match": "W-R1-M1"}, "entry": "e1", "score": 1}, {"source": {"type": "winner", "match": "W-R1-M2"}, "entry": "e8", "score": 0}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R2-M2",
+      "result": {"games": [[13, 6]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R2-M2", "group": "winners", "round": 2, "position": 2, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e4", "slots": [{"source": {"type": "winner", "match": "W-R1-M3"}, "entry": "e4", "score": 1}, {"source": {"type": "winner", "match": "W-R1-M4"}, "entry": "e5", "score": 0}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R2-M3",
+      "result": {"games": [[11, 13]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R2-M3", "group": "winners", "round": 2, "position": 3, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e10", "slots": [{"source": {"type": "winner", "match": "W-R1-M5"}, "entry": "e2", "score": 0}, {"source": {"type": "winner", "match": "W-R1-M6"}, "entry": "e10", "score": 1}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R2-M4",
+      "result": {"games": [[8, 13]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R2-M4", "group": "winners", "round": 2, "position": 4, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e6", "slots": [{"source": {"type": "winner", "match": "W-R1-M7"}, "entry": "e3", "score": 0}, {"source": {"type": "winner", "match": "W-R1-M8"}, "entry": "e6", "score": 1}]}
+        ]
+      }
+    },
+    {"op": "is_complete", "expect": {"complete": true}},
+    {
+      "op": "standings",
+      "expect": {
+        "groups": [
+          {
+            "group": 1,
+            "rows": [
+              {"rank": 1, "entry": "e1", "placement": {"from": 1, "to": 4}},
+              {"rank": 2, "entry": "e4", "placement": {"from": 1, "to": 4}},
+              {"rank": 3, "entry": "e6", "placement": {"from": 1, "to": 4}},
+              {"rank": 4, "entry": "e10", "placement": {"from": 1, "to": 4}},
+              {"rank": 5, "entry": "e2", "placement": {"from": 5, "to": 8}},
+              {"rank": 6, "entry": "e3", "placement": {"from": 5, "to": 8}},
+              {"rank": 7, "entry": "e5", "placement": {"from": 5, "to": 8}},
+              {"rank": 8, "entry": "e8", "placement": {"from": 5, "to": 8}},
+              {"rank": 9, "entry": "e7", "placement": {"from": 9, "to": 13}},
+              {"rank": 10, "entry": "e9", "placement": {"from": 9, "to": 13}},
+              {"rank": 11, "entry": "e11", "placement": {"from": 9, "to": 13}},
+              {"rank": 12, "entry": "e12", "placement": {"from": 9, "to": 13}},
+              {"rank": 13, "entry": "e13", "placement": {"from": 9, "to": 13}}
+            ]
+          }
+        ]
+      }
+    },
+    {"op": "qualifiers", "rule": {"per_group": 4}, "expect": {"entries": ["e1", "e4", "e6", "e10"]}}
+  ]
+}

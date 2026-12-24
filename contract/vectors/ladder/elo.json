@@ -1,0 +1,707 @@
+{
+  "name": "ladder/elo",
+  "description": "Variation Elo. result : win, draw ou loss, du point de vue de A",
+  "cases": [
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 32, "max_diff": 400, "result": "win", "expect": 16},
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 32, "max_diff": 400, "result": "draw", "expect": 0},
+    {
+      "rating_a": 1000,
+      "rating_b": 1000,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -16
+    },
+    {"rating_a": 1200, "rating_b": 1000, "k_factor": 32, "max_diff": 400, "result": "win", "expect": 8},
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": -8
+    },
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -24
+    },
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 32, "max_diff": 400, "result": "win", "expect": 24},
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 32, "max_diff": 400, "result": "draw", "expect": 8},
+    {
+      "rating_a": 1000,
+      "rating_b": 1200,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -8
+    },
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 32, "max_diff": 400, "result": "win", "expect": 16},
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 32, "max_diff": 400, "result": "draw", "expect": 0},
+    {
+      "rating_a": 1001,
+      "rating_b": 1000,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -16
+    },
+    {"rating_a": 1000, "rating_b": 1400, "k_factor": 32, "max_diff": 400, "result": "win", "expect": 29},
+    {
+      "rating_a": 1000,
+      "rating_b": 1400,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": 13
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1400,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -3
+    },
+    {"rating_a": 1400, "rating_b": 1000, "k_factor": 32, "max_diff": 400, "result": "win", "expect": 3},
+    {
+      "rating_a": 1400,
+      "rating_b": 1000,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": -13
+    },
+    {
+      "rating_a": 1400,
+      "rating_b": 1000,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -29
+    },
+    {"rating_a": 1000, "rating_b": 1401, "k_factor": 32, "max_diff": 400, "result": "win", "expect": 29},
+    {
+      "rating_a": 1000,
+      "rating_b": 1401,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": 13
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1401,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -3
+    },
+    {"rating_a": 1000, "rating_b": 1800, "k_factor": 32, "max_diff": 400, "result": "win", "expect": 29},
+    {
+      "rating_a": 1000,
+      "rating_b": 1800,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": 13
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1800,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -3
+    },
+    {"rating_a": 2500, "rating_b": 100, "k_factor": 32, "max_diff": 400, "result": "win", "expect": 3},
+    {
+      "rating_a": 2500,
+      "rating_b": 100,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": -13
+    },
+    {
+      "rating_a": 2500,
+      "rating_b": 100,
+      "k_factor": 32,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -29
+    },
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 16, "max_diff": 400, "result": "win", "expect": 8},
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 16, "max_diff": 400, "result": "draw", "expect": 0},
+    {
+      "rating_a": 1000,
+      "rating_b": 1000,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -8
+    },
+    {"rating_a": 1200, "rating_b": 1000, "k_factor": 16, "max_diff": 400, "result": "win", "expect": 4},
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": -4
+    },
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -12
+    },
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 16, "max_diff": 400, "result": "win", "expect": 12},
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 16, "max_diff": 400, "result": "draw", "expect": 4},
+    {
+      "rating_a": 1000,
+      "rating_b": 1200,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -4
+    },
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 16, "max_diff": 400, "result": "win", "expect": 8},
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 16, "max_diff": 400, "result": "draw", "expect": 0},
+    {
+      "rating_a": 1001,
+      "rating_b": 1000,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -8
+    },
+    {"rating_a": 1000, "rating_b": 1400, "k_factor": 16, "max_diff": 400, "result": "win", "expect": 15},
+    {"rating_a": 1000, "rating_b": 1400, "k_factor": 16, "max_diff": 400, "result": "draw", "expect": 7},
+    {
+      "rating_a": 1000,
+      "rating_b": 1400,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -1
+    },
+    {"rating_a": 1400, "rating_b": 1000, "k_factor": 16, "max_diff": 400, "result": "win", "expect": 1},
+    {
+      "rating_a": 1400,
+      "rating_b": 1000,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": -7
+    },
+    {
+      "rating_a": 1400,
+      "rating_b": 1000,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -15
+    },
+    {"rating_a": 1000, "rating_b": 1401, "k_factor": 16, "max_diff": 400, "result": "win", "expect": 15},
+    {"rating_a": 1000, "rating_b": 1401, "k_factor": 16, "max_diff": 400, "result": "draw", "expect": 7},
+    {
+      "rating_a": 1000,
+      "rating_b": 1401,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -1
+    },
+    {"rating_a": 1000, "rating_b": 1800, "k_factor": 16, "max_diff": 400, "result": "win", "expect": 15},
+    {"rating_a": 1000, "rating_b": 1800, "k_factor": 16, "max_diff": 400, "result": "draw", "expect": 7},
+    {
+      "rating_a": 1000,
+      "rating_b": 1800,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -1
+    },
+    {"rating_a": 2500, "rating_b": 100, "k_factor": 16, "max_diff": 400, "result": "win", "expect": 1},
+    {"rating_a": 2500, "rating_b": 100, "k_factor": 16, "max_diff": 400, "result": "draw", "expect": -7},
+    {
+      "rating_a": 2500,
+      "rating_b": 100,
+      "k_factor": 16,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -15
+    },
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 11, "max_diff": 400, "result": "win", "expect": 6},
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 11, "max_diff": 400, "result": "draw", "expect": 0},
+    {
+      "rating_a": 1000,
+      "rating_b": 1000,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -6
+    },
+    {"rating_a": 1200, "rating_b": 1000, "k_factor": 11, "max_diff": 400, "result": "win", "expect": 3},
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": -3
+    },
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -8
+    },
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 11, "max_diff": 400, "result": "win", "expect": 8},
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 11, "max_diff": 400, "result": "draw", "expect": 3},
+    {
+      "rating_a": 1000,
+      "rating_b": 1200,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -3
+    },
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 11, "max_diff": 400, "result": "win", "expect": 5},
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 11, "max_diff": 400, "result": "draw", "expect": 0},
+    {
+      "rating_a": 1001,
+      "rating_b": 1000,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -6
+    },
+    {"rating_a": 1000, "rating_b": 1400, "k_factor": 11, "max_diff": 400, "result": "win", "expect": 10},
+    {"rating_a": 1000, "rating_b": 1400, "k_factor": 11, "max_diff": 400, "result": "draw", "expect": 5},
+    {
+      "rating_a": 1000,
+      "rating_b": 1400,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -1
+    },
+    {"rating_a": 1400, "rating_b": 1000, "k_factor": 11, "max_diff": 400, "result": "win", "expect": 1},
+    {
+      "rating_a": 1400,
+      "rating_b": 1000,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": -5
+    },
+    {
+      "rating_a": 1400,
+      "rating_b": 1000,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -10
+    },
+    {"rating_a": 1000, "rating_b": 1401, "k_factor": 11, "max_diff": 400, "result": "win", "expect": 10},
+    {"rating_a": 1000, "rating_b": 1401, "k_factor": 11, "max_diff": 400, "result": "draw", "expect": 5},
+    {
+      "rating_a": 1000,
+      "rating_b": 1401,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -1
+    },
+    {"rating_a": 1000, "rating_b": 1800, "k_factor": 11, "max_diff": 400, "result": "win", "expect": 10},
+    {"rating_a": 1000, "rating_b": 1800, "k_factor": 11, "max_diff": 400, "result": "draw", "expect": 5},
+    {
+      "rating_a": 1000,
+      "rating_b": 1800,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -1
+    },
+    {"rating_a": 2500, "rating_b": 100, "k_factor": 11, "max_diff": 400, "result": "win", "expect": 1},
+    {"rating_a": 2500, "rating_b": 100, "k_factor": 11, "max_diff": 400, "result": "draw", "expect": -5},
+    {
+      "rating_a": 2500,
+      "rating_b": 100,
+      "k_factor": 11,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -10
+    },
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 25, "max_diff": 400, "result": "win", "expect": 13},
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 25, "max_diff": 400, "result": "draw", "expect": 0},
+    {
+      "rating_a": 1000,
+      "rating_b": 1000,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -13
+    },
+    {"rating_a": 1200, "rating_b": 1000, "k_factor": 25, "max_diff": 400, "result": "win", "expect": 6},
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": -6
+    },
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -19
+    },
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 25, "max_diff": 400, "result": "win", "expect": 19},
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 25, "max_diff": 400, "result": "draw", "expect": 6},
+    {
+      "rating_a": 1000,
+      "rating_b": 1200,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -6
+    },
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 25, "max_diff": 400, "result": "win", "expect": 12},
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 25, "max_diff": 400, "result": "draw", "expect": 0},
+    {
+      "rating_a": 1001,
+      "rating_b": 1000,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -13
+    },
+    {"rating_a": 1000, "rating_b": 1400, "k_factor": 25, "max_diff": 400, "result": "win", "expect": 23},
+    {
+      "rating_a": 1000,
+      "rating_b": 1400,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": 10
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1400,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -2
+    },
+    {"rating_a": 1400, "rating_b": 1000, "k_factor": 25, "max_diff": 400, "result": "win", "expect": 2},
+    {
+      "rating_a": 1400,
+      "rating_b": 1000,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": -10
+    },
+    {
+      "rating_a": 1400,
+      "rating_b": 1000,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -23
+    },
+    {"rating_a": 1000, "rating_b": 1401, "k_factor": 25, "max_diff": 400, "result": "win", "expect": 23},
+    {
+      "rating_a": 1000,
+      "rating_b": 1401,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": 10
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1401,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -2
+    },
+    {"rating_a": 1000, "rating_b": 1800, "k_factor": 25, "max_diff": 400, "result": "win", "expect": 23},
+    {
+      "rating_a": 1000,
+      "rating_b": 1800,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": 10
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1800,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -2
+    },
+    {"rating_a": 2500, "rating_b": 100, "k_factor": 25, "max_diff": 400, "result": "win", "expect": 2},
+    {
+      "rating_a": 2500,
+      "rating_b": 100,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "draw",
+      "expect": -10
+    },
+    {
+      "rating_a": 2500,
+      "rating_b": 100,
+      "k_factor": 25,
+      "max_diff": 400,
+      "result": "loss",
+      "expect": -23
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "win",
+      "expect": 50
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "draw",
+      "expect": 0
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "loss",
+      "expect": -50
+    },
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "win",
+      "expect": 24
+    },
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "draw",
+      "expect": -26
+    },
+    {
+      "rating_a": 1200,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "loss",
+      "expect": -76
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1200,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "win",
+      "expect": 76
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1200,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "draw",
+      "expect": 26
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1200,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "loss",
+      "expect": -24
+    },
+    {
+      "rating_a": 1001,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "win",
+      "expect": 50
+    },
+    {
+      "rating_a": 1001,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "draw",
+      "expect": 0
+    },
+    {
+      "rating_a": 1001,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "loss",
+      "expect": -50
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1400,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "win",
+      "expect": 91
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1400,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "draw",
+      "expect": 41
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1400,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "loss",
+      "expect": -9
+    },
+    {"rating_a": 1400, "rating_b": 1000, "k_factor": 100, "max_diff": 800, "result": "win", "expect": 9},
+    {
+      "rating_a": 1400,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "draw",
+      "expect": -41
+    },
+    {
+      "rating_a": 1400,
+      "rating_b": 1000,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "loss",
+      "expect": -91
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1401,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "win",
+      "expect": 91
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1401,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "draw",
+      "expect": 41
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1401,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "loss",
+      "expect": -9
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1800,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "win",
+      "expect": 99
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1800,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "draw",
+      "expect": 49
+    },
+    {
+      "rating_a": 1000,
+      "rating_b": 1800,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "loss",
+      "expect": -1
+    },
+    {"rating_a": 2500, "rating_b": 100, "k_factor": 100, "max_diff": 800, "result": "win", "expect": 1},
+    {
+      "rating_a": 2500,
+      "rating_b": 100,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "draw",
+      "expect": -49
+    },
+    {
+      "rating_a": 2500,
+      "rating_b": 100,
+      "k_factor": 100,
+      "max_diff": 800,
+      "result": "loss",
+      "expect": -99
+    },
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "win", "expect": 1},
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "draw", "expect": 0},
+    {"rating_a": 1000, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "loss", "expect": -1},
+    {"rating_a": 1200, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "win", "expect": 0},
+    {"rating_a": 1200, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "draw", "expect": 0},
+    {"rating_a": 1200, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "loss", "expect": -1},
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 1, "max_diff": 400, "result": "win", "expect": 1},
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 1, "max_diff": 400, "result": "draw", "expect": 0},
+    {"rating_a": 1000, "rating_b": 1200, "k_factor": 1, "max_diff": 400, "result": "loss", "expect": 0},
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "win", "expect": 0},
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "draw", "expect": 0},
+    {"rating_a": 1001, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "loss", "expect": -1},
+    {"rating_a": 1000, "rating_b": 1400, "k_factor": 1, "max_diff": 400, "result": "win", "expect": 1},
+    {"rating_a": 1000, "rating_b": 1400, "k_factor": 1, "max_diff": 400, "result": "draw", "expect": 0},
+    {"rating_a": 1000, "rating_b": 1400, "k_factor": 1, "max_diff": 400, "result": "loss", "expect": 0},
+    {"rating_a": 1400, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "win", "expect": 0},
+    {"rating_a": 1400, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "draw", "expect": 0},
+    {"rating_a": 1400, "rating_b": 1000, "k_factor": 1, "max_diff": 400, "result": "loss", "expect": -1},
+    {"rating_a": 1000, "rating_b": 1401, "k_factor": 1, "max_diff": 400, "result": "win", "expect": 1},
+    {"rating_a": 1000, "rating_b": 1401, "k_factor": 1, "max_diff": 400, "result": "draw", "expect": 0},
+    {"rating_a": 1000, "rating_b": 1401, "k_factor": 1, "max_diff": 400, "result": "loss", "expect": 0},
+    {"rating_a": 1000, "rating_b": 1800, "k_factor": 1, "max_diff": 400, "result": "win", "expect": 1},
+    {"rating_a": 1000, "rating_b": 1800, "k_factor": 1, "max_diff": 400, "result": "draw", "expect": 0},
+    {"rating_a": 1000, "rating_b": 1800, "k_factor": 1, "max_diff": 400, "result": "loss", "expect": 0},
+    {"rating_a": 2500, "rating_b": 100, "k_factor": 1, "max_diff": 400, "result": "win", "expect": 0},
+    {"rating_a": 2500, "rating_b": 100, "k_factor": 1, "max_diff": 400, "result": "draw", "expect": 0},
+    {"rating_a": 2500, "rating_b": 100, "k_factor": 1, "max_diff": 400, "result": "loss", "expect": -1}
+  ]
+}

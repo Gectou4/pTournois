@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modèle des compétitions pTournois</title>
+<meta name="claude:search" content="Présentation du modèle fonctionnel de pTournois : trois axes, six formats de compétition, exemples par jeu, états et choix à valider. On y règle un arbre de tournoi interactif en élimination simple ou double, de 3 à 16 participants, et on suit le trajet du vainqueur et du perdant de chaque match. Page rouge et blanche dans l'esprit d'un tableau de scores.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1011);--ink:light-dark(#1d1213,#fbeeee);--red:light-dark(#c8202f,#8f1420);--soft:light-dark(#fbe6e4,#321a1c);--blue:light-dark(#1f3fd1,#9db0ff);--mute:light-dark(#6b5557,#c9adaf)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Saira Semi Condensed","Arial Narrow",Arial,sans-serif;overflow-x:clip}
+section,header{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+section>*,header>*{max-width:1240px;margin-inline:auto}
+header{background:var(--red);color:#fff}.soft{background:var(--soft)}
+h1,h2,h3,p{margin:0 auto .5em}h1{font-size:clamp(32px,5vw,50px);line-height:1.05}h2{font-size:clamp(26px,3.4vw,38px);line-height:1.1}h3{font-size:21px;line-height:1.2}
+p{text-wrap:pretty}section p,header p{max-width:1240px}p span{display:block;max-width:68ch}
+.scroll{overflow-x:auto}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-block:14px}
+button{font:600 16px/1 inherit;font-family:inherit;min-height:44px;padding:0 16px;border:2px solid #fff;background:none;color:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#fff;color:#a01521}
+button:focus-visible,g:focus-visible,input:focus-visible{outline:3px solid #ffd9d6;outline-offset:2px}
+input[type=range]{width:190px;height:44px;accent-color:#fff}
+svg{display:block;max-width:none}svg text{font:600 14px "Saira Semi Condensed","Arial Narrow",Arial,sans-serif;fill:#fff}
+svg g{cursor:pointer}
+#cap{min-height:3em;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:28px 40px;margin-top:22px}
+.grid p{margin:.3em 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 20%,transparent)}
+.sw{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:10px 0;text-align:center;font-weight:700}
+.sw i{font-style:normal;padding:8px 0;background:var(--soft)}.soft .sw i{background:var(--bg)}.sw .q{background:var(--blue)!important;color:var(--bg)}.sw .e{background:var(--red)!important;color:#fff}
+.bar{display:grid;grid-template-columns:5.5em 1fr 2.2em;gap:8px;align-items:center;margin:5px 0}.bar b{height:20px;background:var(--red)}.bar.ok b{background:var(--blue)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:6px 0 20px}.flow span{padding:9px 14px;background:var(--soft)}.soft .flow span{background:var(--bg)}.flow span+span::before{content:"→ ";color:var(--blue);font-weight:700}
+ol{max-width:1240px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:26px 44px}
+li strong{color:var(--blue)}.m{color:var(--mute)}
+</style></head><body>
+<header>
+<h1>Une compétition est une suite d’étapes</h1>
+<p><span>Chaque place d’un match dit d’où vient son occupant : un seed, le vainqueur ou le perdant d’un autre match. Règle l’effectif, puis choisis un match pour suivre ses deux issues.</span></p>
+<div class="ctl"><button id="bs" type="button">Élimination simple</button><button id="bd" type="button">Double élimination</button><label for="n">Participants : <b id="nv">8</b></label><input id="n" type="range" min="3" max="16" value="8"></div>
+<div class="scroll"><svg id="tree" role="group" aria-label="Arbre du tournoi, chaque match peut être sélectionné"></svg></div>
+<p id="cap" aria-live="polite"></p>
+<p>Simulation où le meilleur seed gagne toujours. Un tiret marque une place vide : l’adversaire avance par bye.</p>
+</header>
+<section><h2>Trois réglages indépendants</h2>
+<div class="grid">
+<div><h3>Ce qu’on joue</h3><p>Duel, tous contre tous, ou coop contre le jeu. Nombre de manches (BO1, BO2, BO3…), cartes, veto, race ou héros. Le score est validé par l’adversaire ou par un arbitre.</p></div>
+<div><h3>Qui joue</h3><p>Joueurs seuls, équipes ou groupes coop. Le roster est figé au démarrage : modifier l’équipe ensuite ne change pas l’historique.</p></div>
+<div><h3>Comment on enchaîne</h3><p>Une ou plusieurs étapes. Chacune transmet à la suivante une liste ordonnée de qualifiés, qui en deviennent les seeds.</p></div>
+</div></section>
+<section class="soft"><h2>Les autres formats</h2>
+<div class="grid">
+<div><h3>Poules</h3><p>Tout le monde se rencontre. Exemple à 4 : trois journées, chaque ligne liste les matchs.</p><table id="rr"></table><p>Par défaut : 3 points la victoire, 1 le nul, 0 la défaite. À égalité, la confrontation directe départage.</p></div>
+<div><h3>Suisse</h3><p>On affronte un adversaire de même bilan, jamais deux fois le même si c’est possible. Exemple à 16 : trois victoires qualifient, trois défaites éliminent.</p><div class="sw" id="sw"></div><p class="m">De gauche à droite, du départ au 5e tour : bilan et nombre de participants. En bleu, les qualifiés ; en rouge, les éliminés.</p></div>
+<div><h3>FFA à points</h3><p>Tout le heat joue en même temps ; la place rapporte des points. Exemple : heat de 6, trois courses, les 3 premiers passent.</p><div id="ffa"></div><p>Une égalité partage la place et ses points.</p></div>
+<div><h3>Ladder</h3><p>Classement permanent par défis. Battre plus fort que soi rapporte davantage. Gain d’un joueur à 1000 selon la cote du battu :</p><div id="elo"></div><p>Après 30 jours sans match, on quitte le classement affiché sans perdre sa cote.</p></div>
+</div></section>
+<section><h2>Un déroulé par jeu</h2><div id="games"></div></section>
+<section class="soft"><h2>Le tournoi, l’étape et le match ont chacun leurs états</h2><div id="states"></div>
+<p><span>Deux scores différents ouvrent un litige, qu’un arbitre tranche. Un résultat se corrige tant qu’aucun match qui en dépend n’a commencé. Un forfait en cours de route conserve les résultats acquis.</span></p></section>
+<section><h2>Quatre choix validés</h2>
+<ol>
+<li><h3>Barème de poule</h3><p><strong>3 / 1 / 0, puis confrontation directe.</strong> Le legacy compte 3 / 2 / 1 et départage par différence de score. Son barème reste disponible et servira à l’import.</p></li>
+<li><h3>Grande finale</h3><p><strong>Un seul match.</strong> C’est la règle du legacy. Le second match, si le finaliste du loser bracket gagne le premier, est une option, comme la petite finale en élimination simple.</p></li>
+<li><h3>Cote du ladder</h3><p><strong>Elo seul en v1.</strong> K = 32, départ à 1000. Glicko-2 garde sa place dans le contrat pour plus tard.</p></li>
+<li><h3>Reprise des anciennes données</h3><p><strong>Importer les résultats et recalculer les classements de poule ; pour le ladder, reprendre les points comme cote de départ.</strong> Le calcul legacy contient des erreurs sur les forfaits et les frags : quelques rangs peuvent donc changer.</p></li>
+</ol></section>
+<script>
+{
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+let S={n:8,d:true,k:'W-R1-M2'};
+const order=P=>{let o=[1];while(o.length<P){const m=o.length*2+1;o=o.flatMap(s=>[s,m-s])}return o};
+const drop=(j,i,m)=>{const h=m/2;return m==1?1:[i,m+1-i,i<=h?i+h:i-h,i<=h?h+1-i:3*h+1-i][j%4]};
+function build(n,d){
+ let P=d?4:2;while(P<n)P*=2;const k=Math.log2(P),M={},o=order(P);
+ const add=(b,r,m,a,c)=>{M[`${b}-R${r}-M${m}`]={b,r,m,src:[a,c]}};
+ for(let r=1;r<=k;r++)for(let m=1;m<=P/2**r;m++)r==1?add('W',1,m,['s',o[2*m-2]],['s',o[2*m-1]]):add('W',r,m,['w',`W-R${r-1}-M${2*m-1}`],['w',`W-R${r-1}-M${2*m}`]);
+ if(d){
+  const E={};for(let i=1;i<=P/2;i++)E[drop(0,i,P/2)]=`W-R1-M${i}`;
+  for(let m=1;m<=P/4;m++)add('L',1,m,['l',E[2*m-1]],['l',E[2*m]]);
+  for(let j=1;j<k;j++){const c=P/2**(j+1),A={};for(let i=1;i<=c;i++)A[drop(j,i,c)]=`W-R${j+1}-M${i}`;
+   if(j>1)for(let m=1;m<=c;m++)add('L',2*j-1,m,['w',`L-R${2*j-2}-M${2*m-1}`],['w',`L-R${2*j-2}-M${2*m}`]);
+   for(let m=1;m<=c;m++)add('L',2*j,m,['l',A[m]],['w',`L-R${2*j-1}-M${m}`])}
+  add('F',1,1,['w',`W-R${k}-M1`],['w',`L-R${2*k-2}-M1`]);
+ }
+ for(const x of Object.values(M)){x.v=x.src.map(([t,q])=>t=='s'?(q<=n?q:0):M[q][t]);const[a,b]=x.v;x.w=a&&b?Math.min(a,b):a||b;x.l=a&&b?Math.max(a,b):0}
+ return{M,k,P};
+}
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const i in a)e.setAttribute(i,a[i]);p&&p.append(e);return e};
+function draw(){
+ const{M,k,P}=build(S.n,S.d),svg=$('tree'),cw=138,bw=104,rh=50,hW=P/2*rh,hL=S.d?P/4*rh+34:0;
+ if(!M[S.k])S.k='W-R1-M1';
+ const col=x=>!S.d?x.r-1:x.b=='W'?(x.r<2?0:2*x.r-3):x.b=='L'?x.r-1:2*k-2;
+ for(const x of Object.values(M)){const c=x.b=='W'?P/2**x.r:x.b=='L'?P/4/2**Math.floor((x.r-1)/2):1;x.x=col(x)*cw+2;x.y=x.b=='F'?hW*.75+30:x.b=='W'?(x.m-.5)*hW/c+24:hW+34+(x.m-.5)*(hL-34)/c+24}
+ const W=(S.d?2*k-1:k)*cw,H=hW+hL+30;svg.setAttribute('width',W);svg.setAttribute('height',H);svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.replaceChildren();
+ const lab=(t,y)=>{el('text',{x:2,y},svg).textContent=t};lab(S.d?'Arbre principal':'Arbre',15);if(S.d)el('text',{x:66,y:hW+48},svg).textContent='Loser bracket';
+ const out={};
+ for(const[key,x]of Object.entries(M))x.src.forEach(([t,q],i)=>{if(t=='s')return;const s=M[q],on=q==S.k;if(on)out[t]=key;if(t=='l'&&!on)return;
+  const y2=x.y+(i?9:-9),x1=s.x+bw,mx=x.x-12;
+  el('path',{d:t=='w'?`M${x1} ${s.y}H${mx}V${y2}H${x.x}`:s.x<x.x?`M${x1} ${s.y+9}H${x1+10}V${y2}H${x.x}`:`M${s.x+bw/2} ${s.y+18}V${x.y-18}`,fill:'none',stroke:'#fff','stroke-width':on?4:1.5,'stroke-opacity':on?1:.6,...(t=='l'?{'stroke-dasharray':'7 5'}:{})},svg)});
+ for(const[key,x]of Object.entries(M)){
+  const on=key==S.k,g=el('g',{tabindex:0,role:'button','aria-label':`Match ${key}`},svg);
+  el('rect',{x:x.x,y:x.y-18,width:bw,height:36,fill:on?'#fff':'#7d0f1b',stroke:'#fff','stroke-width':on?3:1},g);
+  x.v.forEach((v,i)=>{const t=el('text',{x:x.x+10,y:x.y+(i?14:-4),'fill-opacity':v&&v==x.w?1:.75,style:on?'fill:#7d0f1b':''},g);t.textContent=v?`Seed ${v}`:'–'});
+  const go=()=>{S.k=key;draw();const a=svg.querySelector(`[aria-label="Match ${key}"]`);a&&a.focus({preventScroll:true})};
+  g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();go()}});
+ }
+ const c=M[S.k];
+ $('cap').textContent=`${S.k} : `+(!c.v[0]&&!c.v[1]?'aucun participant, match annulé.':`le seed ${c.w} ${c.l?'bat le seed '+c.l:'avance par bye'} et ${out.w?'va en '+out.w:'remporte l’étape'}.`+(c.l?(out.l?` Le perdant descend en ${out.l} (trait pointillé).`:' Le perdant est éliminé.'):''));
+ $('nv').textContent=S.n;$('n').value=S.n;$('bs').setAttribute('aria-pressed',!S.d);$('bd').setAttribute('aria-pressed',S.d);
+}
+$('bs').onclick=()=>{S.d=false;draw()};$('bd').onclick=()=>{S.d=true;draw()};$('n').oninput=e=>{S.n=+e.target.value;draw()};
+let t=[1,2,3,4],rows='';for(let j=0;j<3;j++){const a=[[t[0],t[3]],[t[1],t[2]]];if(j%2)a[0].reverse();rows+=`<tr><th>Journée ${j+1}</th>${a.map(m=>`<td>${m[0]} – ${m[1]}</td>`).join('')}</tr>`;t=[t[0],t[3],t[1],t[2]]}
+$('rr').innerHTML=rows;
+const sw=[['0–0',16],['1–0',8],['2–0',4],['3–0',2,'q'],['3–1',3,'q'],['3–2',3,'q'],0,['0–1',8],['1–1',8],['2–1',6],['2–2',6],['2–3',3,'e'],0,0,['0–2',4],['1–2',6],['1–3',3,'e'],0,0,0,0,['0–3',2,'e'],0,0];
+$('sw').innerHTML=sw.map(x=>x?`<i class="${x[2]||''}">${x[0]}<br>${x[1]}</i>`:'<span></span>').join('');
+const pts=[['Ana',28],['Bo',24],['Cy',21],['Dia',16],['Eli',13],['Fay',9]];
+$('ffa').innerHTML=pts.map(([a,p],i)=>`<div class="bar ${i<3?'ok':''}">${a}<b style="width:${p/28*100}%"></b>${p}</div>`).join('');
+$('elo').innerHTML=[800,1000,1200,1400].map(r=>{const g=Math.round(32*(1-1/(1+10**((r-1000)/400))));return`<div class="bar ok">${r}<b style="width:${g/32*100}%"></b>+${g}</div>`}).join('');
+const flow=(h,a)=>`<h3>${h}</h3><div class="flow">${a.map(x=>`<span>${x}</span>`).join('')}</div>`;
+$('games').innerHTML=[['Counter-Strike 2, équipes de 5',['Suisse, 3 victoires ou 3 défaites, BO1 puis BO3 décisifs','8 qualifiés','Élimination simple BO3 avec veto']],['Warcraft III et StarCraft II, solo',['Poules BO3','2 par poule','Double élimination BO3, finale BO5']],['Dota 2, équipes de 5',['Poules BO2, nul possible','4 par poule','Double élimination BO3, finale BO5']],['Trackmania, solo',['Heats FFA à points','Les meilleurs de chaque heat','Finale FFA']],['Coop contre le jeu',['Même épreuve pour chaque groupe','Classement au temps ou au score']],['N’importe quel duel',['Ladder Elo permanent, clos par l’organisateur']]].map(x=>flow(...x)).join('');
+$('states').innerHTML=[['Tournoi',['Brouillon','Inscriptions ouvertes','Inscriptions closes','En cours','Terminé']],['Étape',['À configurer','Prête','En cours','Terminée']],['Match',['En attente des participants','Prêt','En direct','Score déclaré','Terminé']]].map(x=>flow(...x)).join('');
+draw();
+const hot=window.claude&&window.claude.hot;if(hot){hot.snapshot&&hot.snapshot(()=>S);hot.ready&&hot.ready(d=>{if(d&&d.n){S={...S,...d};draw()}})}
+}
+</script></body></html>

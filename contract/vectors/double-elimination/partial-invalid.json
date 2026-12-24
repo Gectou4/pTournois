@@ -1,0 +1,9 @@
+{
+  "name": "double-elimination/partial-invalid",
+  "description": "losers_from_round trop grand",
+  "stage_type": "double_elimination",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {"losers_from_round": 3},
+  "entries": ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"],
+  "steps": [{"op": "generate", "expect": {"error": "invalid-config"}}]
+}

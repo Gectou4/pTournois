@@ -1,0 +1,9 @@
+{
+  "name": "single-elimination/even-best-of",
+  "description": "BO2 refusé en arbre",
+  "stage_type": "single_elimination",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {"best_of": 2},
+  "entries": ["e1", "e2", "e3", "e4"],
+  "steps": [{"op": "generate", "expect": {"error": "invalid-config"}}]
+}

@@ -1,0 +1,55 @@
+{
+  "name": "ladder/draws",
+  "description": "Nuls en BO2, K = 25 et écart borné",
+  "stage_type": "ladder",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 2},
+  "config": {"k_factor": 25, "max_diff": 10, "inactivity_days": null},
+  "entries": ["e1", "e2", "e3"],
+  "steps": [
+    {
+      "op": "record",
+      "match": "D-M1",
+      "entries": ["e1", "e2"],
+      "completed_at": "2027-01-01T12:00:00Z",
+      "result": {"games": [[1, 0], [1, 0]]},
+      "expect": {"ratings": {"e1": 1013, "e2": 987, "e3": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M2",
+      "entries": ["e1", "e2"],
+      "completed_at": "2027-01-02T12:00:00Z",
+      "result": {"games": [[1, 0], [0, 1]]},
+      "expect": {"ratings": {"e1": 1013, "e2": 987, "e3": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M3",
+      "entries": ["e3", "e1"],
+      "completed_at": "2027-01-03T12:00:00Z",
+      "result": {"games": [[1, 1], [0, 0]]},
+      "expect": {"ratings": {"e1": 1013, "e2": 987, "e3": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M4",
+      "entries": ["e2", "e3"],
+      "completed_at": "2027-01-04T12:00:00Z",
+      "result": {"games": [[0, 1], [0, 1]]},
+      "expect": {"ratings": {"e1": 1013, "e2": 975, "e3": 1012}}
+    },
+    {
+      "op": "standings",
+      "as_of": "2028-01-01T00:00:00Z",
+      "joined_at": "2027-01-01T00:00:00Z",
+      "expect": {
+        "rows": [
+          {"rank": 1, "entry": "e1", "rating": 1013, "wins": 1, "draws": 2, "losses": 0},
+          {"rank": 2, "entry": "e3", "rating": 1012, "wins": 1, "draws": 1, "losses": 0},
+          {"rank": 3, "entry": "e2", "rating": 975, "wins": 0, "draws": 1, "losses": 2}
+        ],
+        "inactive": []
+      }
+    }
+  ]
+}

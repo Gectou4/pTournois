@@ -1,0 +1,52 @@
+{
+  "name": "ffa-points/ties",
+  "description": "Ex æquo, non classés et départages",
+  "stage_type": "ffa_points",
+  "ruleset": {"structure": "ffa", "decision": "aggregate", "result_unit": "score", "best_of": 1},
+  "config": {"heat_size": 8, "points_table": [10, 8, 6, 5, 4, 3, 2, 1], "rounds": [{"games": 3}]},
+  "entries": ["e1", "e2", "e3", "e4", "e5"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 3, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e2", "score": null}, {"source": {"type": "entry"}, "entry": "e3", "score": null}, {"source": {"type": "entry"}, "entry": "e4", "score": null}, {"source": {"type": "entry"}, "entry": "e5", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "H-R1-M1",
+      "result": {"games": [[10, 10, 8, null, 5], [1, 2, 3, 4, 5]]},
+      "expect": {"error": "invalid-result"}
+    },
+    {
+      "op": "record",
+      "match": "H-R1-M1",
+      "result": {"games": [[10, 10, 8, null, 5], [7, 9, 9, 9, null], [3, 1, 2, 5, 4]]},
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 3, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": 21}, {"source": {"type": "entry"}, "entry": "e2", "score": 24}, {"source": {"type": "entry"}, "entry": "e3", "score": 21}, {"source": {"type": "entry"}, "entry": "e4", "score": 20}, {"source": {"type": "entry"}, "entry": "e5", "score": 13}]}
+        ]
+      }
+    },
+    {"op": "is_complete", "expect": {"complete": true}},
+    {
+      "op": "standings",
+      "expect": {
+        "groups": [
+          {
+            "group": 1,
+            "rows": [
+              {"rank": 1, "entry": "e2", "round": 1, "heat_rank": 1, "points": 24, "wins": 2},
+              {"rank": 2, "entry": "e1", "round": 1, "heat_rank": 2, "points": 21, "wins": 1},
+              {"rank": 3, "entry": "e3", "round": 1, "heat_rank": 3, "points": 21, "wins": 1},
+              {"rank": 4, "entry": "e4", "round": 1, "heat_rank": 4, "points": 20, "wins": 2},
+              {"rank": 5, "entry": "e5", "round": 1, "heat_rank": 5, "points": 13, "wins": 0}
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

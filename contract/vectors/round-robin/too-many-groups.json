@@ -1,0 +1,9 @@
+{
+  "name": "round-robin/too-many-groups",
+  "description": "Moins de 2 participants par poule",
+  "stage_type": "round_robin",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {"groups": 3},
+  "entries": ["e1", "e2", "e3", "e4", "e5"],
+  "steps": [{"op": "generate", "expect": {"error": "not-enough-entries"}}]
+}

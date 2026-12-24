@@ -1,0 +1,293 @@
+{
+  "name": "ladder/season",
+  "description": "Rejeu, correction, annulation et inactivité",
+  "stage_type": "ladder",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {},
+  "entries": ["e1", "e2", "e3", "e4", "e5", "e6"],
+  "steps": [
+    {
+      "op": "record",
+      "match": "D-M1",
+      "entries": ["e5", "e3"],
+      "completed_at": "2027-01-02T00:00:00Z",
+      "result": {"games": [[1, 0]]},
+      "expect": {"ratings": {"e1": 1000, "e2": 1000, "e3": 984, "e4": 1000, "e5": 1016, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M2",
+      "entries": ["e5", "e2"],
+      "completed_at": "2027-01-03T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1000, "e2": 1017, "e3": 984, "e4": 1000, "e5": 999, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M3",
+      "entries": ["e1", "e4"],
+      "completed_at": "2027-01-04T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 984, "e2": 1017, "e3": 984, "e4": 1016, "e5": 999, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M4",
+      "entries": ["e2", "e1"],
+      "completed_at": "2027-01-05T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1002, "e2": 999, "e3": 984, "e4": 1016, "e5": 999, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M5",
+      "entries": ["e1", "e2"],
+      "completed_at": "2027-01-06T00:00:00Z",
+      "result": {"games": [[1, 0]]},
+      "expect": {"ratings": {"e1": 1018, "e2": 983, "e3": 984, "e4": 1016, "e5": 999, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M6",
+      "entries": ["e1", "e2"],
+      "completed_at": "2027-01-07T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1000, "e2": 1001, "e3": 984, "e4": 1016, "e5": 999, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M7",
+      "entries": ["e3", "e1"],
+      "completed_at": "2027-01-08T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1015, "e2": 1001, "e3": 969, "e4": 1016, "e5": 999, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M8",
+      "entries": ["e1", "e2"],
+      "completed_at": "2027-01-09T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 998, "e2": 1018, "e3": 969, "e4": 1016, "e5": 999, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M9",
+      "entries": ["e4", "e1"],
+      "completed_at": "2027-01-10T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1015, "e2": 1018, "e3": 969, "e4": 999, "e5": 999, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M10",
+      "entries": ["e5", "e1"],
+      "completed_at": "2027-01-11T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1030, "e2": 1018, "e3": 969, "e4": 999, "e5": 984, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M11",
+      "entries": ["e3", "e2"],
+      "completed_at": "2027-01-12T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1030, "e2": 1032, "e3": 955, "e4": 999, "e5": 984, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M12",
+      "entries": ["e3", "e5"],
+      "completed_at": "2027-01-13T00:00:00Z",
+      "result": {"games": [[1, 0]]},
+      "expect": {"ratings": {"e1": 1030, "e2": 1032, "e3": 972, "e4": 999, "e5": 967, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M13",
+      "entries": ["e2", "e5"],
+      "completed_at": "2027-01-14T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1030, "e2": 1013, "e3": 972, "e4": 999, "e5": 986, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M14",
+      "entries": ["e1", "e5"],
+      "completed_at": "2027-01-15T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1012, "e2": 1013, "e3": 972, "e4": 999, "e5": 1004, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M15",
+      "entries": ["e5", "e3"],
+      "completed_at": "2027-01-16T00:00:00Z",
+      "result": {"games": [[1, 0]]},
+      "expect": {"ratings": {"e1": 1012, "e2": 1013, "e3": 957, "e4": 999, "e5": 1019, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M16",
+      "entries": ["e5", "e2"],
+      "completed_at": "2027-01-17T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1012, "e2": 1029, "e3": 957, "e4": 999, "e5": 1003, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M17",
+      "entries": ["e3", "e4"],
+      "completed_at": "2027-01-18T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 1012, "e2": 1029, "e3": 943, "e4": 1013, "e5": 1003, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M18",
+      "entries": ["e5", "e3"],
+      "completed_at": "2027-01-19T00:00:00Z",
+      "result": {"games": [[1, 0]]},
+      "expect": {"ratings": {"e1": 1012, "e2": 1029, "e3": 930, "e4": 1013, "e5": 1016, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M19",
+      "entries": ["e1", "e5"],
+      "completed_at": "2027-01-20T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 996, "e2": 1029, "e3": 930, "e4": 1013, "e5": 1032, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M20",
+      "entries": ["e4", "e3"],
+      "completed_at": "2027-01-21T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 996, "e2": 1029, "e3": 950, "e4": 993, "e5": 1032, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M21",
+      "entries": ["e3", "e5"],
+      "completed_at": "2027-01-22T00:00:00Z",
+      "result": {"games": [[1, 0]]},
+      "expect": {"ratings": {"e1": 996, "e2": 1029, "e3": 970, "e4": 993, "e5": 1012, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M22",
+      "entries": ["e2", "e5"],
+      "completed_at": "2027-01-23T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 996, "e2": 1012, "e3": 970, "e4": 993, "e5": 1029, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M23",
+      "entries": ["e4", "e2"],
+      "completed_at": "2027-01-24T00:00:00Z",
+      "result": {"games": [[1, 0]]},
+      "expect": {"ratings": {"e1": 996, "e2": 995, "e3": 970, "e4": 1010, "e5": 1029, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M24",
+      "entries": ["e4", "e3"],
+      "completed_at": "2027-01-25T00:00:00Z",
+      "result": {"games": [[0, 1]]},
+      "expect": {"ratings": {"e1": 996, "e2": 995, "e3": 988, "e4": 992, "e5": 1029, "e6": 1000}}
+    },
+    {
+      "op": "standings",
+      "as_of": "2027-01-26T00:00:00Z",
+      "joined_at": "2027-01-01T00:00:00Z",
+      "expect": {
+        "rows": [
+          {"rank": 1, "entry": "e5", "rating": 1029, "wins": 7, "draws": 0, "losses": 5},
+          {"rank": 2, "entry": "e6", "rating": 1000, "wins": 0, "draws": 0, "losses": 0},
+          {"rank": 3, "entry": "e1", "rating": 996, "wins": 5, "draws": 0, "losses": 5},
+          {"rank": 4, "entry": "e2", "rating": 995, "wins": 5, "draws": 0, "losses": 5},
+          {"rank": 5, "entry": "e4", "rating": 992, "wins": 3, "draws": 0, "losses": 3},
+          {"rank": 6, "entry": "e3", "rating": 988, "wins": 4, "draws": 0, "losses": 6}
+        ],
+        "inactive": []
+      }
+    },
+    {
+      "op": "record",
+      "match": "D-M3",
+      "entries": ["e1", "e2"],
+      "completed_at": "2027-01-04T00:00:00Z",
+      "result": {"forfeit": [1]},
+      "expect": {"ratings": {"e1": 999, "e2": 1005, "e3": 986, "e4": 981, "e5": 1029, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M10",
+      "cancelled": true,
+      "expect": {"ratings": {"e1": 986, "e2": 1005, "e3": 988, "e4": 981, "e5": 1040, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M25",
+      "entries": ["e2", "e3"],
+      "completed_at": "2027-01-27T00:00:00Z",
+      "result": {"forfeit": [1, 2]},
+      "expect": {"ratings": {"e1": 986, "e2": 1005, "e3": 988, "e4": 981, "e5": 1040, "e6": 1000}}
+    },
+    {
+      "op": "record",
+      "match": "D-M26",
+      "entries": ["e2", "e2"],
+      "completed_at": "2027-01-27T00:00:00Z",
+      "result": {"games": [[1, 0]]},
+      "expect": {"error": "invalid-result"}
+    },
+    {
+      "op": "standings",
+      "as_of": "2027-01-30T23:59:59Z",
+      "joined_at": "2027-01-01T00:00:00Z",
+      "expect": {
+        "rows": [
+          {"rank": 1, "entry": "e5", "rating": 1040, "wins": 7, "draws": 0, "losses": 4},
+          {"rank": 2, "entry": "e2", "rating": 1005, "wins": 6, "draws": 0, "losses": 5},
+          {"rank": 3, "entry": "e6", "rating": 1000, "wins": 0, "draws": 0, "losses": 0},
+          {"rank": 4, "entry": "e3", "rating": 988, "wins": 4, "draws": 0, "losses": 6},
+          {"rank": 5, "entry": "e1", "rating": 986, "wins": 4, "draws": 0, "losses": 5},
+          {"rank": 6, "entry": "e4", "rating": 981, "wins": 2, "draws": 0, "losses": 3}
+        ],
+        "inactive": []
+      }
+    },
+    {
+      "op": "standings",
+      "as_of": "2027-01-31T00:00:00Z",
+      "joined_at": "2027-01-01T00:00:00Z",
+      "expect": {
+        "rows": [
+          {"rank": 1, "entry": "e5", "rating": 1040, "wins": 7, "draws": 0, "losses": 4},
+          {"rank": 2, "entry": "e2", "rating": 1005, "wins": 6, "draws": 0, "losses": 5},
+          {"rank": 3, "entry": "e3", "rating": 988, "wins": 4, "draws": 0, "losses": 6},
+          {"rank": 4, "entry": "e1", "rating": 986, "wins": 4, "draws": 0, "losses": 5},
+          {"rank": 5, "entry": "e4", "rating": 981, "wins": 2, "draws": 0, "losses": 3}
+        ],
+        "inactive": ["e6"]
+      }
+    },
+    {
+      "op": "standings",
+      "as_of": "2027-02-20T00:00:00Z",
+      "joined_at": "2027-01-01T00:00:00Z",
+      "expect": {
+        "rows": [
+          {"rank": 1, "entry": "e5", "rating": 1040, "wins": 7, "draws": 0, "losses": 4},
+          {"rank": 2, "entry": "e2", "rating": 1005, "wins": 6, "draws": 0, "losses": 5},
+          {"rank": 3, "entry": "e3", "rating": 988, "wins": 4, "draws": 0, "losses": 6},
+          {"rank": 4, "entry": "e4", "rating": 981, "wins": 2, "draws": 0, "losses": 3}
+        ],
+        "inactive": ["e6", "e1"]
+      }
+    }
+  ]
+}

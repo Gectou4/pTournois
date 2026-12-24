@@ -1,0 +1,9 @@
+{
+  "name": "single-elimination/one-entry",
+  "description": "Effectif insuffisant",
+  "stage_type": "single_elimination",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {},
+  "entries": ["e1"],
+  "steps": [{"op": "generate", "expect": {"error": "not-enough-entries"}}]
+}

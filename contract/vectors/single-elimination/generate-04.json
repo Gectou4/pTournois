@@ -1,0 +1,20 @@
+{
+  "name": "single-elimination/generate-04",
+  "description": "Arbre de 4 participants",
+  "stage_type": "single_elimination",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {},
+  "entries": ["e1", "e2", "e3", "e4"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M1", "group": "winners", "round": 1, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 1}, "entry": "e1", "score": null}, {"source": {"type": "seed", "seed": 4}, "entry": "e4", "score": null}]},
+          {"key": "W-R1-M2", "group": "winners", "round": 1, "position": 2, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 2}, "entry": "e2", "score": null}, {"source": {"type": "seed", "seed": 3}, "entry": "e3", "score": null}]},
+          {"key": "W-R2-M1", "group": "winners", "round": 2, "position": 1, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M1"}, "entry": null, "score": null}, {"source": {"type": "winner", "match": "W-R1-M2"}, "entry": null, "score": null}]}
+        ]
+      }
+    }
+  ]
+}

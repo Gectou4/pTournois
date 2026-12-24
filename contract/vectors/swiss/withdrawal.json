@@ -1,0 +1,166 @@
+{
+  "name": "swiss/withdrawal",
+  "description": "Un retiré n'est plus apparié",
+  "stage_type": "swiss",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {},
+  "entries": ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "S-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e5", "score": null}]},
+          {"key": "S-R1-M2", "group": 1, "round": 1, "position": 2, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e2", "score": null}, {"source": {"type": "entry"}, "entry": "e6", "score": null}]},
+          {"key": "S-R1-M3", "group": 1, "round": 1, "position": 3, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e3", "score": null}, {"source": {"type": "entry"}, "entry": "e7", "score": null}]},
+          {"key": "S-R1-M4", "group": 1, "round": 1, "position": 4, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e4", "score": null}, {"source": {"type": "entry"}, "entry": "e8", "score": null}]}
+        ]
+      }
+    },
+    {"op": "generate", "expect": {"error": "round-not-complete"}},
+    {
+      "op": "record",
+      "match": "S-R1-M1",
+      "result": {"games": [[0, 1]]},
+      "expect": {
+        "matches": [
+          {"key": "S-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e5", "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": 0}, {"source": {"type": "entry"}, "entry": "e5", "score": 1}]}
+        ]
+      }
+    },
+    {
+      "op": "withdraw",
+      "entry": "e3",
+      "expect": {
+        "matches": [
+          {"key": "S-R1-M3", "group": 1, "round": 1, "position": 3, "best_of": 1, "state": "completed", "outcome": "forfeit", "winner": "e7", "slots": [{"source": {"type": "entry"}, "entry": "e3", "score": 0}, {"source": {"type": "entry"}, "entry": "e7", "score": 1}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "S-R1-M2",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "S-R1-M2", "group": 1, "round": 1, "position": 2, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "entry"}, "entry": "e2", "score": 1}, {"source": {"type": "entry"}, "entry": "e6", "score": 0}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "S-R1-M4",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "S-R1-M4", "group": 1, "round": 1, "position": 4, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e4", "slots": [{"source": {"type": "entry"}, "entry": "e4", "score": 1}, {"source": {"type": "entry"}, "entry": "e8", "score": 0}]}
+        ]
+      }
+    },
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "S-R2-M1", "group": 1, "round": 2, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e2", "score": null}, {"source": {"type": "entry"}, "entry": "e7", "score": null}]},
+          {"key": "S-R2-M2", "group": 1, "round": 2, "position": 2, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e4", "score": null}, {"source": {"type": "entry"}, "entry": "e5", "score": null}]},
+          {"key": "S-R2-M3", "group": 1, "round": 2, "position": 3, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e6", "score": null}]},
+          {"key": "S-R2-M4", "group": 1, "round": 2, "position": 4, "best_of": 1, "state": "completed", "outcome": "bye", "winner": "e8", "slots": [{"source": {"type": "entry"}, "entry": "e8", "score": null}, {"source": {"type": "empty"}, "entry": "empty", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "S-R2-M1",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "S-R2-M1", "group": 1, "round": 2, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "entry"}, "entry": "e2", "score": 1}, {"source": {"type": "entry"}, "entry": "e7", "score": 0}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "S-R2-M2",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "S-R2-M2", "group": 1, "round": 2, "position": 2, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e4", "slots": [{"source": {"type": "entry"}, "entry": "e4", "score": 1}, {"source": {"type": "entry"}, "entry": "e5", "score": 0}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "S-R2-M3",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "S-R2-M3", "group": 1, "round": 2, "position": 3, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e1", "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": 1}, {"source": {"type": "entry"}, "entry": "e6", "score": 0}]}
+        ]
+      }
+    },
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "S-R3-M1", "group": 1, "round": 3, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e4", "score": null}, {"source": {"type": "entry"}, "entry": "e2", "score": null}]},
+          {"key": "S-R3-M2", "group": 1, "round": 3, "position": 2, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e5", "score": null}, {"source": {"type": "entry"}, "entry": "e8", "score": null}]},
+          {"key": "S-R3-M3", "group": 1, "round": 3, "position": 3, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e7", "score": null}, {"source": {"type": "entry"}, "entry": "e1", "score": null}]},
+          {"key": "S-R3-M4", "group": 1, "round": 3, "position": 4, "best_of": 1, "state": "completed", "outcome": "bye", "winner": "e6", "slots": [{"source": {"type": "entry"}, "entry": "e6", "score": null}, {"source": {"type": "empty"}, "entry": "empty", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "S-R3-M1",
+      "result": {"games": [[0, 1]]},
+      "expect": {
+        "matches": [
+          {"key": "S-R3-M1", "group": 1, "round": 3, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "entry"}, "entry": "e4", "score": 0}, {"source": {"type": "entry"}, "entry": "e2", "score": 1}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "S-R3-M2",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "S-R3-M2", "group": 1, "round": 3, "position": 2, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e5", "slots": [{"source": {"type": "entry"}, "entry": "e5", "score": 1}, {"source": {"type": "entry"}, "entry": "e8", "score": 0}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "S-R3-M3",
+      "result": {"games": [[0, 1]]},
+      "expect": {
+        "matches": [
+          {"key": "S-R3-M3", "group": 1, "round": 3, "position": 3, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e1", "slots": [{"source": {"type": "entry"}, "entry": "e7", "score": 0}, {"source": {"type": "entry"}, "entry": "e1", "score": 1}]}
+        ]
+      }
+    },
+    {"op": "generate", "expect": {"error": "stage-complete"}},
+    {"op": "is_complete", "expect": {"complete": true}},
+    {
+      "op": "standings",
+      "expect": {
+        "groups": [
+          {
+            "group": 1,
+            "rows": [
+              {"rank": 1, "entry": "e2", "status": "active", "played": 3, "wins": 3, "draws": 0, "losses": 0, "points": 6, "buchholz": 8, "game_diff": 3, "score_diff": 3},
+              {"rank": 2, "entry": "e4", "status": "active", "played": 3, "wins": 2, "draws": 0, "losses": 1, "points": 4, "buchholz": 12, "game_diff": 1, "score_diff": 1},
+              {"rank": 3, "entry": "e5", "status": "active", "played": 3, "wins": 2, "draws": 0, "losses": 1, "points": 4, "buchholz": 10, "game_diff": 1, "score_diff": 1},
+              {"rank": 4, "entry": "e1", "status": "active", "played": 3, "wins": 2, "draws": 0, "losses": 1, "points": 4, "buchholz": 8, "game_diff": 1, "score_diff": 1},
+              {"rank": 5, "entry": "e7", "status": "active", "played": 3, "wins": 1, "draws": 0, "losses": 2, "points": 2, "buchholz": 10, "game_diff": -1, "score_diff": -2},
+              {"rank": 6, "entry": "e6", "status": "active", "played": 2, "wins": 1, "draws": 0, "losses": 2, "points": 2, "buchholz": 10, "game_diff": -2, "score_diff": -2},
+              {"rank": 7, "entry": "e8", "status": "active", "played": 2, "wins": 1, "draws": 0, "losses": 2, "points": 2, "buchholz": 8, "game_diff": -2, "score_diff": -2},
+              {"rank": 8, "entry": "e3", "status": "withdrawn", "played": 1, "wins": 0, "draws": 0, "losses": 1, "points": 0, "buchholz": 2, "game_diff": -1, "score_diff": 0}
+            ]
+          }
+        ]
+      }
+    },
+    {"op": "qualifiers", "rule": {"per_group": 2}, "expect": {"entries": ["e2", "e4"]}}
+  ]
+}

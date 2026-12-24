@@ -1,0 +1,9 @@
+{
+  "name": "swiss/too-many-rounds",
+  "description": "Plus de tours que d'adversaires garantis",
+  "stage_type": "swiss",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {"rounds": 4},
+  "entries": ["e1", "e2", "e3", "e4", "e5", "e6"],
+  "steps": [{"op": "generate", "expect": {"error": "invalid-config"}}]
+}

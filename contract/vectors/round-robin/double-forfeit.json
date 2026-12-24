@@ -1,0 +1,76 @@
+{
+  "name": "round-robin/double-forfeit",
+  "description": "Double forfait et correction",
+  "stage_type": "round_robin",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {},
+  "entries": ["e1", "e2", "e3"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "G1-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e2", "score": null}, {"source": {"type": "entry"}, "entry": "e3", "score": null}]},
+          {"key": "G1-R2-M1", "group": 1, "round": 2, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e3", "score": null}, {"source": {"type": "entry"}, "entry": "e1", "score": null}]},
+          {"key": "G1-R3-M1", "group": 1, "round": 3, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e2", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "G1-R1-M1",
+      "result": {"forfeit": [1, 2]},
+      "expect": {
+        "matches": [
+          {"key": "G1-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 1, "state": "completed", "outcome": "double_forfeit", "winner": "empty", "slots": [{"source": {"type": "entry"}, "entry": "e2", "score": 0}, {"source": {"type": "entry"}, "entry": "e3", "score": 0}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "G1-R2-M1",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "G1-R2-M1", "group": 1, "round": 2, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e3", "slots": [{"source": {"type": "entry"}, "entry": "e3", "score": 1}, {"source": {"type": "entry"}, "entry": "e1", "score": 0}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "G1-R3-M1",
+      "result": {"games": [[0, 1]]},
+      "expect": {
+        "matches": [
+          {"key": "G1-R3-M1", "group": 1, "round": 3, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": 0}, {"source": {"type": "entry"}, "entry": "e2", "score": 1}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "G1-R2-M1",
+      "result": {"games": [[0, 1]]},
+      "expect": {
+        "matches": [
+          {"key": "G1-R2-M1", "group": 1, "round": 2, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e1", "slots": [{"source": {"type": "entry"}, "entry": "e3", "score": 0}, {"source": {"type": "entry"}, "entry": "e1", "score": 1}]}
+        ]
+      }
+    },
+    {"op": "is_complete", "expect": {"complete": true}},
+    {
+      "op": "standings",
+      "expect": {
+        "groups": [
+          {
+            "group": 1,
+            "rows": [
+              {"rank": 1, "entry": "e2", "played": 2, "wins": 1, "draws": 0, "losses": 1, "points": 3, "game_diff": 1, "score_diff": 1},
+              {"rank": 2, "entry": "e1", "played": 2, "wins": 1, "draws": 0, "losses": 1, "points": 3, "game_diff": 0, "score_diff": 0},
+              {"rank": 3, "entry": "e3", "played": 2, "wins": 0, "draws": 0, "losses": 2, "points": 0, "game_diff": -1, "score_diff": -1}
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

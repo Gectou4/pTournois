@@ -1,0 +1,86 @@
+{
+  "name": "double-elimination/favourites-03",
+  "description": "Le meilleur seed gagne toujours",
+  "stage_type": "double_elimination",
+  "ruleset": {"structure": "duel", "decision": "games", "result_unit": "score", "best_of": 1},
+  "config": {},
+  "entries": ["e1", "e2", "e3"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M1", "group": "winners", "round": 1, "position": 1, "best_of": 1, "state": "completed", "outcome": "bye", "winner": "e1", "slots": [{"source": {"type": "seed", "seed": 1}, "entry": "e1", "score": null}, {"source": {"type": "seed", "seed": 4}, "entry": "empty", "score": null}]},
+          {"key": "W-R1-M2", "group": "winners", "round": 1, "position": 2, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "seed", "seed": 2}, "entry": "e2", "score": null}, {"source": {"type": "seed", "seed": 3}, "entry": "e3", "score": null}]},
+          {"key": "W-R2-M1", "group": "winners", "round": 2, "position": 1, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M1"}, "entry": "e1", "score": null}, {"source": {"type": "winner", "match": "W-R1-M2"}, "entry": null, "score": null}]},
+          {"key": "L-R1-M1", "group": "losers", "round": 1, "position": 1, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "loser", "match": "W-R1-M1"}, "entry": "empty", "score": null}, {"source": {"type": "loser", "match": "W-R1-M2"}, "entry": null, "score": null}]},
+          {"key": "L-R2-M1", "group": "losers", "round": 2, "position": 1, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "loser", "match": "W-R2-M1"}, "entry": null, "score": null}, {"source": {"type": "winner", "match": "L-R1-M1"}, "entry": null, "score": null}]},
+          {"key": "F-R1-M1", "group": "final", "round": 1, "position": 1, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R2-M1"}, "entry": null, "score": null}, {"source": {"type": "winner", "match": "L-R2-M1"}, "entry": null, "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R1-M2",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R1-M2", "group": "winners", "round": 1, "position": 2, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "seed", "seed": 2}, "entry": "e2", "score": 1}, {"source": {"type": "seed", "seed": 3}, "entry": "e3", "score": 0}]},
+          {"key": "W-R2-M1", "group": "winners", "round": 2, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R1-M1"}, "entry": "e1", "score": null}, {"source": {"type": "winner", "match": "W-R1-M2"}, "entry": "e2", "score": null}]},
+          {"key": "L-R1-M1", "group": "losers", "round": 1, "position": 1, "best_of": 1, "state": "completed", "outcome": "bye", "winner": "e3", "slots": [{"source": {"type": "loser", "match": "W-R1-M1"}, "entry": "empty", "score": null}, {"source": {"type": "loser", "match": "W-R1-M2"}, "entry": "e3", "score": null}]},
+          {"key": "L-R2-M1", "group": "losers", "round": 2, "position": 1, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "loser", "match": "W-R2-M1"}, "entry": null, "score": null}, {"source": {"type": "winner", "match": "L-R1-M1"}, "entry": "e3", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "W-R2-M1",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "W-R2-M1", "group": "winners", "round": 2, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e1", "slots": [{"source": {"type": "winner", "match": "W-R1-M1"}, "entry": "e1", "score": 1}, {"source": {"type": "winner", "match": "W-R1-M2"}, "entry": "e2", "score": 0}]},
+          {"key": "L-R2-M1", "group": "losers", "round": 2, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "loser", "match": "W-R2-M1"}, "entry": "e2", "score": null}, {"source": {"type": "winner", "match": "L-R1-M1"}, "entry": "e3", "score": null}]},
+          {"key": "F-R1-M1", "group": "final", "round": 1, "position": 1, "best_of": 1, "state": "pending", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R2-M1"}, "entry": "e1", "score": null}, {"source": {"type": "winner", "match": "L-R2-M1"}, "entry": null, "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "L-R2-M1",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "L-R2-M1", "group": "losers", "round": 2, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "loser", "match": "W-R2-M1"}, "entry": "e2", "score": 1}, {"source": {"type": "winner", "match": "L-R1-M1"}, "entry": "e3", "score": 0}]},
+          {"key": "F-R1-M1", "group": "final", "round": 1, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "winner", "match": "W-R2-M1"}, "entry": "e1", "score": null}, {"source": {"type": "winner", "match": "L-R2-M1"}, "entry": "e2", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "F-R1-M1",
+      "result": {"games": [[1, 0]]},
+      "expect": {
+        "matches": [
+          {"key": "F-R1-M1", "group": "final", "round": 1, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e1", "slots": [{"source": {"type": "winner", "match": "W-R2-M1"}, "entry": "e1", "score": 1}, {"source": {"type": "winner", "match": "L-R2-M1"}, "entry": "e2", "score": 0}]}
+        ]
+      }
+    },
+    {"op": "is_complete", "expect": {"complete": true}},
+    {
+      "op": "standings",
+      "expect": {
+        "groups": [
+          {
+            "group": 1,
+            "rows": [
+              {"rank": 1, "entry": "e1", "placement": {"from": 1, "to": 1}},
+              {"rank": 2, "entry": "e2", "placement": {"from": 2, "to": 2}},
+              {"rank": 3, "entry": "e3", "placement": {"from": 3, "to": 3}}
+            ]
+          }
+        ]
+      }
+    },
+    {"op": "qualifiers", "rule": {"per_group": 2}, "expect": {"entries": ["e1", "e2"]}}
+  ]
+}

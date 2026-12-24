@@ -1,0 +1,46 @@
+{
+  "name": "ffa-points/coop",
+  "description": "Coop contre le jeu : ordre complet malgré un barème à 1 point",
+  "stage_type": "ffa_points",
+  "ruleset": {"structure": "score_attack", "decision": "aggregate", "result_unit": "score", "best_of": 1},
+  "config": {"heat_size": 64, "points_table": [1], "rounds": [{"games": 1}]},
+  "entries": ["e1", "e2", "e3", "e4", "e5"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 1, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e2", "score": null}, {"source": {"type": "entry"}, "entry": "e3", "score": null}, {"source": {"type": "entry"}, "entry": "e4", "score": null}, {"source": {"type": "entry"}, "entry": "e5", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "H-R1-M1",
+      "result": {"games": [[500, 900, null, 700, 900]]},
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 1, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": 0}, {"source": {"type": "entry"}, "entry": "e2", "score": 1}, {"source": {"type": "entry"}, "entry": "e3", "score": 0}, {"source": {"type": "entry"}, "entry": "e4", "score": 0}, {"source": {"type": "entry"}, "entry": "e5", "score": 1}]}
+        ]
+      }
+    },
+    {"op": "is_complete", "expect": {"complete": true}},
+    {
+      "op": "standings",
+      "expect": {
+        "groups": [
+          {
+            "group": 1,
+            "rows": [
+              {"rank": 1, "entry": "e2", "round": 1, "heat_rank": 1, "points": 1, "wins": 1},
+              {"rank": 2, "entry": "e5", "round": 1, "heat_rank": 2, "points": 1, "wins": 1},
+              {"rank": 3, "entry": "e4", "round": 1, "heat_rank": 3, "points": 0, "wins": 0},
+              {"rank": 4, "entry": "e1", "round": 1, "heat_rank": 4, "points": 0, "wins": 0},
+              {"rank": 5, "entry": "e3", "round": 1, "heat_rank": 5, "points": 0, "wins": 0}
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

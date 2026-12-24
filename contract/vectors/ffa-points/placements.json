@@ -1,0 +1,45 @@
+{
+  "name": "ffa-points/placements",
+  "description": "Positions saisies directement",
+  "stage_type": "ffa_points",
+  "ruleset": {"structure": "ffa", "decision": "aggregate", "result_unit": "placement", "best_of": 1},
+  "config": {"heat_size": 8, "points_table": [3, 1], "rounds": [{"games": 2}]},
+  "entries": ["e1", "e2", "e3", "e4"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 2, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e2", "score": null}, {"source": {"type": "entry"}, "entry": "e3", "score": null}, {"source": {"type": "entry"}, "entry": "e4", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "H-R1-M1",
+      "result": {"games": [[2, 1, 3, 4], [4, 3, 2, 1]]},
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 2, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": 1}, {"source": {"type": "entry"}, "entry": "e2", "score": 3}, {"source": {"type": "entry"}, "entry": "e3", "score": 1}, {"source": {"type": "entry"}, "entry": "e4", "score": 3}]}
+        ]
+      }
+    },
+    {"op": "is_complete", "expect": {"complete": true}},
+    {
+      "op": "standings",
+      "expect": {
+        "groups": [
+          {
+            "group": 1,
+            "rows": [
+              {"rank": 1, "entry": "e2", "round": 1, "heat_rank": 1, "points": 3, "wins": 1},
+              {"rank": 2, "entry": "e4", "round": 1, "heat_rank": 2, "points": 3, "wins": 1},
+              {"rank": 3, "entry": "e3", "round": 1, "heat_rank": 3, "points": 1, "wins": 0},
+              {"rank": 4, "entry": "e1", "round": 1, "heat_rank": 4, "points": 1, "wins": 0}
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

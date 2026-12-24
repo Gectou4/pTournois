@@ -1,0 +1,94 @@
+{
+  "name": "seeding/avoid-same-group",
+  "description": "Séparation des poules au premier tour",
+  "cases": [
+    {
+      "label": "4 poules, 2 qualifiés, ordre naturel",
+      "seeds": [
+        {"group": 1, "rank": 1, "entry": "g1r1"},
+        {"group": 2, "rank": 1, "entry": "g2r1"},
+        {"group": 3, "rank": 1, "entry": "g3r1"},
+        {"group": 4, "rank": 1, "entry": "g4r1"},
+        {"group": 1, "rank": 2, "entry": "g1r2"},
+        {"group": 2, "rank": 2, "entry": "g2r2"},
+        {"group": 3, "rank": 2, "entry": "g3r2"},
+        {"group": 4, "rank": 2, "entry": "g4r2"}
+      ],
+      "expect": ["g1r1", "g2r1", "g3r1", "g4r1", "g1r2", "g2r2", "g3r2", "g4r2"]
+    },
+    {
+      "label": "2 poules, 2 qualifiés",
+      "seeds": [
+        {"group": 1, "rank": 1, "entry": "g1r1"},
+        {"group": 2, "rank": 1, "entry": "g2r1"},
+        {"group": 1, "rank": 2, "entry": "g1r2"},
+        {"group": 2, "rank": 2, "entry": "g2r2"}
+      ],
+      "expect": ["g1r1", "g2r1", "g1r2", "g2r2"]
+    },
+    {
+      "label": "2 poules, 4 qualifiés",
+      "seeds": [
+        {"group": 1, "rank": 1, "entry": "g1r1"},
+        {"group": 2, "rank": 1, "entry": "g2r1"},
+        {"group": 1, "rank": 2, "entry": "g1r2"},
+        {"group": 2, "rank": 2, "entry": "g2r2"},
+        {"group": 1, "rank": 3, "entry": "g1r3"},
+        {"group": 2, "rank": 3, "entry": "g2r3"},
+        {"group": 1, "rank": 4, "entry": "g1r4"},
+        {"group": 2, "rank": 4, "entry": "g2r4"}
+      ],
+      "expect": ["g1r1", "g2r1", "g1r2", "g2r2", "g1r3", "g2r3", "g1r4", "g2r4"]
+    },
+    {
+      "label": "deuxièmes classés à l'envers",
+      "seeds": [
+        {"group": 1, "rank": 1, "entry": "g1r1"},
+        {"group": 2, "rank": 1, "entry": "g2r1"},
+        {"group": 3, "rank": 1, "entry": "g3r1"},
+        {"group": 4, "rank": 1, "entry": "g4r1"},
+        {"group": 4, "rank": 2, "entry": "g4r2"},
+        {"group": 3, "rank": 2, "entry": "g3r2"},
+        {"group": 2, "rank": 2, "entry": "g2r2"},
+        {"group": 1, "rank": 2, "entry": "g1r2"}
+      ],
+      "expect": ["g1r1", "g2r1", "g3r1", "g4r1", "g1r2", "g4r2", "g3r2", "g2r2"]
+    },
+    {
+      "label": "3 poules, 2 qualifiés et 2 meilleurs troisièmes",
+      "seeds": [
+        {"group": 1, "rank": 1, "entry": "g1r1"},
+        {"group": 2, "rank": 1, "entry": "g2r1"},
+        {"group": 3, "rank": 1, "entry": "g3r1"},
+        {"group": 1, "rank": 2, "entry": "g1r2"},
+        {"group": 2, "rank": 2, "entry": "g2r2"},
+        {"group": 3, "rank": 2, "entry": "g3r2"},
+        {"group": 1, "rank": 3, "entry": "g1r3"},
+        {"group": 2, "rank": 3, "entry": "g2r3"}
+      ],
+      "expect": ["g1r1", "g2r1", "g3r1", "g1r2", "g3r2", "g2r2", "g1r3", "g2r3"]
+    },
+    {
+      "label": "une seule poule : conflit insoluble",
+      "seeds": [
+        {"group": 1, "rank": 1, "entry": "g1r1"},
+        {"group": 1, "rank": 2, "entry": "g1r2"},
+        {"group": 1, "rank": 3, "entry": "g1r3"},
+        {"group": 1, "rank": 4, "entry": "g1r4"}
+      ],
+      "expect": ["g1r1", "g1r2", "g1r3", "g1r4"]
+    },
+    {
+      "label": "6 qualifiés, avec byes",
+      "seeds": [
+        {"group": 1, "rank": 1, "entry": "g1r1"},
+        {"group": 2, "rank": 1, "entry": "g2r1"},
+        {"group": 3, "rank": 1, "entry": "g3r1"},
+        {"group": 3, "rank": 2, "entry": "g3r2"},
+        {"group": 2, "rank": 2, "entry": "g2r2"},
+        {"group": 1, "rank": 2, "entry": "g1r2"}
+      ],
+      "expect": ["g1r1", "g2r1", "g3r1", "g3r2", "g2r2", "g1r2"]
+    }
+  ]
+}

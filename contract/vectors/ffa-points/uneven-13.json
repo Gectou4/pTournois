@@ -1,0 +1,105 @@
+{
+  "name": "ffa-points/uneven-13",
+  "description": "Heats inégaux et meilleurs suivants",
+  "stage_type": "ffa_points",
+  "ruleset": {"structure": "ffa", "decision": "aggregate", "result_unit": "time", "best_of": 1},
+  "config": {
+    "heat_size": 5,
+    "points_table": [10, 8, 6, 5, 4, 3, 2, 1],
+    "rounds": [{"games": 2, "advance_per_heat": 2, "best_next": 2}, {"games": 3, "heat_size": 8}]
+  },
+  "entries": ["e1", "e2", "e3", "e4", "e5", "e6", "e7", "e8", "e9", "e10", "e11", "e12", "e13"],
+  "steps": [
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 2, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e6", "score": null}, {"source": {"type": "entry"}, "entry": "e7", "score": null}, {"source": {"type": "entry"}, "entry": "e12", "score": null}, {"source": {"type": "entry"}, "entry": "e13", "score": null}]},
+          {"key": "H-R1-M2", "group": 2, "round": 1, "position": 2, "best_of": 2, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e2", "score": null}, {"source": {"type": "entry"}, "entry": "e5", "score": null}, {"source": {"type": "entry"}, "entry": "e8", "score": null}, {"source": {"type": "entry"}, "entry": "e11", "score": null}]},
+          {"key": "H-R1-M3", "group": 3, "round": 1, "position": 3, "best_of": 2, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e3", "score": null}, {"source": {"type": "entry"}, "entry": "e4", "score": null}, {"source": {"type": "entry"}, "entry": "e9", "score": null}, {"source": {"type": "entry"}, "entry": "e10", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "H-R1-M1",
+      "result": {"games": [[66849, 67849, 67776, 68396, 68643], [60052, null, 67015, null, 63805]]},
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M1", "group": 1, "round": 1, "position": 1, "best_of": 2, "state": "completed", "outcome": "played", "winner": "e1", "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": 20}, {"source": {"type": "entry"}, "entry": "e6", "score": 6}, {"source": {"type": "entry"}, "entry": "e7", "score": 14}, {"source": {"type": "entry"}, "entry": "e12", "score": 5}, {"source": {"type": "entry"}, "entry": "e13", "score": 12}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "H-R1-M2",
+      "result": {"games": [[60693, 66664, 60558, 68849], [61897, 66036, null, 61449]]},
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M2", "group": 2, "round": 1, "position": 2, "best_of": 2, "state": "completed", "outcome": "played", "winner": "e2", "slots": [{"source": {"type": "entry"}, "entry": "e2", "score": 16}, {"source": {"type": "entry"}, "entry": "e5", "score": 12}, {"source": {"type": "entry"}, "entry": "e8", "score": 10}, {"source": {"type": "entry"}, "entry": "e11", "score": 15}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "H-R1-M3",
+      "result": {"games": [[60320, 65618, 62475, 60608], [63848, null, 61162, 67804]]},
+      "expect": {
+        "matches": [
+          {"key": "H-R1-M3", "group": 3, "round": 1, "position": 3, "best_of": 2, "state": "completed", "outcome": "played", "winner": "e3", "slots": [{"source": {"type": "entry"}, "entry": "e3", "score": 18}, {"source": {"type": "entry"}, "entry": "e4", "score": 5}, {"source": {"type": "entry"}, "entry": "e9", "score": 16}, {"source": {"type": "entry"}, "entry": "e10", "score": 14}]}
+        ]
+      }
+    },
+    {
+      "op": "generate",
+      "expect": {
+        "matches": [
+          {"key": "H-R2-M1", "group": 1, "round": 2, "position": 1, "best_of": 3, "state": "ready", "outcome": null, "winner": null, "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": null}, {"source": {"type": "entry"}, "entry": "e3", "score": null}, {"source": {"type": "entry"}, "entry": "e2", "score": null}, {"source": {"type": "entry"}, "entry": "e9", "score": null}, {"source": {"type": "entry"}, "entry": "e11", "score": null}, {"source": {"type": "entry"}, "entry": "e7", "score": null}, {"source": {"type": "entry"}, "entry": "e10", "score": null}, {"source": {"type": "entry"}, "entry": "e13", "score": null}]}
+        ]
+      }
+    },
+    {
+      "op": "record",
+      "match": "H-R2-M1",
+      "result": {
+        "games": [
+          [66357, 62394, 66710, 67394, 65209, 66333, 61528, 68126],
+          [null, null, 68555, 65220, 61846, 62786, 65445, 65023],
+          [62763, null, 67024, 60601, 63957, 62672, 60233, 68043]
+        ]
+      },
+      "expect": {
+        "matches": [
+          {"key": "H-R2-M1", "group": 1, "round": 2, "position": 1, "best_of": 3, "state": "completed", "outcome": "played", "winner": "e10", "slots": [{"source": {"type": "entry"}, "entry": "e1", "score": 9}, {"source": {"type": "entry"}, "entry": "e3", "score": 8}, {"source": {"type": "entry"}, "entry": "e2", "score": 9}, {"source": {"type": "entry"}, "entry": "e9", "score": 15}, {"source": {"type": "entry"}, "entry": "e11", "score": 20}, {"source": {"type": "entry"}, "entry": "e7", "score": 19}, {"source": {"type": "entry"}, "entry": "e10", "score": 24}, {"source": {"type": "entry"}, "entry": "e13", "score": 9}]}
+        ]
+      }
+    },
+    {"op": "is_complete", "expect": {"complete": true}},
+    {
+      "op": "standings",
+      "expect": {
+        "groups": [
+          {
+            "group": 1,
+            "rows": [
+              {"rank": 1, "entry": "e10", "round": 2, "heat_rank": 1, "points": 24, "wins": 2},
+              {"rank": 2, "entry": "e11", "round": 2, "heat_rank": 2, "points": 20, "wins": 1},
+              {"rank": 3, "entry": "e7", "round": 2, "heat_rank": 3, "points": 19, "wins": 0},
+              {"rank": 4, "entry": "e9", "round": 2, "heat_rank": 4, "points": 15, "wins": 0},
+              {"rank": 5, "entry": "e13", "round": 2, "heat_rank": 5, "points": 9, "wins": 0},
+              {"rank": 6, "entry": "e1", "round": 2, "heat_rank": 6, "points": 9, "wins": 0},
+              {"rank": 7, "entry": "e2", "round": 2, "heat_rank": 7, "points": 9, "wins": 0},
+              {"rank": 8, "entry": "e3", "round": 2, "heat_rank": 8, "points": 8, "wins": 0},
+              {"rank": 9, "entry": "e5", "round": 1, "heat_rank": 3, "points": 12, "wins": 0},
+              {"rank": 10, "entry": "e8", "round": 1, "heat_rank": 4, "points": 10, "wins": 1},
+              {"rank": 11, "entry": "e6", "round": 1, "heat_rank": 4, "points": 6, "wins": 0},
+              {"rank": 12, "entry": "e4", "round": 1, "heat_rank": 4, "points": 5, "wins": 0},
+              {"rank": 13, "entry": "e12", "round": 1, "heat_rank": 5, "points": 5, "wins": 0}
+            ]
+          }
+        ]
+      }
+    },
+    {"op": "qualifiers", "rule": {"per_group": 1}, "expect": {"entries": ["e10"]}}
+  ]
+}
