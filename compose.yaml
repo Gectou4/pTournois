@@ -1,0 +1,52 @@
+# Un seul fichier, un profil par projet : legacy | php | rust | go | front
+#   docker compose --profile legacy up
+#
+# Socle (phase 0) : seules les bases existent. Chaque phase ajoute ses services :
+#   phase 1 : legacy    -> profil legacy, port 8090
+#   phase 3 : api-php   -> profil php,    port 8091
+#   phase 4 : api-rust  -> profil rust,   port 8092
+#   phase 4 : api-go    -> profil go,     port 8093
+#   phase 5 : front     -> profil front,  port 8094
+name: ptournois
+
+services:
+  legacy-db:
+    image: mariadb:11.8
+    profiles: [legacy]
+    environment:
+      MARIADB_DATABASE: ${LEGACY_DB_NAME:-phptournois}
+      MARIADB_USER: ${LEGACY_DB_USER:-phptournois}
+      MARIADB_PASSWORD: ${LEGACY_DB_PASSWORD:-phptournois}
+      MARIADB_ROOT_PASSWORD: ${LEGACY_DB_ROOT_PASSWORD:-root}
+    ports:
+      - "127.0.0.1:${LEGACY_DB_PORT:-33060}:3306"
+    volumes:
+      - legacy-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # Partagée par les trois API, interchangeables sur le même schéma.
+  api-db:
+    image: postgres:17-alpine
+    profiles: [php, rust, go]
+    environment:
+      POSTGRES_DB: ${API_DB_NAME:-ptournois}
+      POSTGRES_USER: ${API_DB_USER:-ptournois}
+      POSTGRES_PASSWORD: ${API_DB_PASSWORD:-ptournois}
+    ports:
+      - "127.0.0.1:${API_DB_PORT:-54320}:5432"
+    volumes:
+      - api-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  legacy-db:
+  api-db:

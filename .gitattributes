@@ -1,0 +1,4 @@
+# LF partout : un entrypoint en CRLF casse les conteneurs Linux.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

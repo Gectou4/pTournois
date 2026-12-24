@@ -1,0 +1,27 @@
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+compose.override.yaml
+
+# Archive d'origine de phpT4 (conservée hors dépôt)
+/phpT4.zip
+
+# Dépendances et artefacts de build
+/api-php/vendor/
+/api-php/var/
+/api-rust/target/
+/api-go/bin/
+node_modules/
+/front/.svelte-kit/
+/front/build/
+
+# Tests
+playwright-report/
+test-results/
+
+# IDE et OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

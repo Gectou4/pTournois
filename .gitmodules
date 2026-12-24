@@ -1,0 +1,3 @@
+[submodule "legacy/phpTournois"]
+	path = legacy/phpTournois
+	url = https://github.com/Gectou4/phpTournois.git
