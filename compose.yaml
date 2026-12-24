@@ -1,8 +1,9 @@
 # Un seul fichier, un profil par projet : legacy | php | rust | go | front
 #   docker compose --profile legacy up
 #
-# Socle (phase 0) : seules les bases existent. Chaque phase ajoute ses services :
-#   phase 1 : legacy    -> profil legacy, port 8090
+#   legacy : phpTournois sous PHP 8.5, http://localhost:8090
+#
+# Chaque phase ajoute ses services :
 #   phase 3 : api-php   -> profil php,    port 8091
 #   phase 4 : api-rust  -> profil rust,   port 8092
 #   phase 4 : api-go    -> profil go,     port 8093
@@ -10,6 +11,26 @@
 name: ptournois
 
 services:
+  # Même définition que le compose.yaml du submodule, avec la base ci-dessous.
+  legacy:
+    extends:
+      file: legacy/phpTournois/compose.yaml
+      service: app
+    profiles: [legacy]
+    environment:
+      PHPT_DB_HOST: legacy-db
+      PHPT_DB_NAME: ${LEGACY_DB_NAME:-phptournois}
+      PHPT_DB_USER: ${LEGACY_DB_USER:-phptournois}
+      PHPT_DB_PASSWORD: ${LEGACY_DB_PASSWORD:-phptournois}
+    volumes: !override
+      - legacy-avatars:/var/www/html/images/avatars
+      - legacy-album:/var/www/html/images/album
+      - legacy-matchs:/var/www/html/matchs
+      - legacy-export:/var/www/html/include/export
+    depends_on: !override
+      legacy-db:
+        condition: service_healthy
+
   legacy-db:
     image: mariadb:11.8
     profiles: [legacy]
@@ -49,4 +70,8 @@ services:
 
 volumes:
   legacy-db:
+  legacy-avatars:
+  legacy-album:
+  legacy-matchs:
+  legacy-export:
   api-db:
