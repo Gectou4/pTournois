@@ -1,6 +1,5 @@
 extends: [recommended]
 rules:
-  info-license: off               # licence du monorepo non décidée
   no-server-example.com: off   # serveurs locaux du monorepo
   no-empty-servers: error
   operation-operationId-unique: error

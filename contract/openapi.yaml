@@ -3,6 +3,9 @@ info:
   title: API pTournois
   version: 1.0.0
   summary: Contrat commun aux API PHP, Rust et Go.
+  license:
+    name: GPL v2 ou ultérieure
+    identifier: GPL-2.0-or-later
   description: |
     Gestion de tournois de jeux vidéo. Le vocabulaire et les règles sont définis dans
     `contract/domain.md` et `contract/formats/`.

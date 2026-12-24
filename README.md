@@ -32,3 +32,9 @@ docker compose --profile php up      # PostgreSQL seul pour l'instant (aussi : r
 Le mot de passe du compte `admin` de phpTournois s'affiche dans les journaux au premier démarrage.
 
 Les réglages par défaut conviennent au développement local ; pour les changer, copier `.env.example` en `.env`.
+
+## Licence
+
+pTournois est un logiciel libre, distribué sous licence GNU General Public License, version 2 ou
+(à votre choix) toute version ultérieure (`GPL-2.0-or-later`), comme phpTournois. Il est fourni
+sans aucune garantie. Texte complet : [LICENSE](LICENSE).
