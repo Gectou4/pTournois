@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use App\Db\Db;
+use Psr\Log\LoggerInterface;
+
+/**
+ * Remplacement d'un mot de passe oublié. L'envoi du lien n'est pas prévu par le projet : la demande est
+ * journalisée, sans secret, et un administrateur crée le code avec `app:password-reset`.
+ */
+final readonly class PasswordReset
+{
+    private const int HOURS = 24;
+
+    public function __construct(private Db $db, private LoggerInterface $logger)
+    {
+    }
+
+    public function request(string $email): void
+    {
+        $row = $this->account($email);
+        if (null !== $row) {
+            $this->logger->warning(\sprintf('Réinitialisation du mot de passe demandée pour le compte %s.', $row));
+        }
+    }
+
+    /** @return string|null code à transmettre, montré une seule fois */
+    public function create(string $email): ?string
+    {
+        $account = $this->account($email);
+        if (null === $account) {
+            return null;
+        }
+        $secret = Authentication::secret();
+        $this->db->atomic(function () use ($account, $secret): void {
+            $this->db->run('DELETE FROM password_resets WHERE account_id = :id', ['id' => $account]);
+            $this->db->run(
+                "INSERT INTO password_resets (token_hash, account_id, expires_at)
+                 VALUES (decode(:hash, 'hex'), :id, now() + make_interval(hours => :hours))",
+                ['hash' => Authentication::hash($secret), 'id' => $account, 'hours' => self::HOURS],
+            );
+        });
+
+        return $secret;
+    }
+
+    public function confirm(#[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $password): bool
+    {
+        return $this->db->atomic(function () use ($secret, $password): bool {
+            $row = $this->db->one(
+                "UPDATE password_resets SET used_at = now()
+                 WHERE token_hash = decode(:hash, 'hex') AND used_at IS NULL AND expires_at > now() RETURNING account_id",
+                ['hash' => Authentication::hash($secret)],
+            );
+            if (null === $row) {
+                return false;
+            }
+            $this->replace($row->string('account_id'), $password, null);
+
+            return true;
+        });
+    }
+
+    /** Ferme les autres sessions et annule les codes en attente. */
+    public function replace(string $account, #[\SensitiveParameter] string $password, ?string $session): void
+    {
+        $this->db->update('accounts', ['password_hash' => Login::hash($password), 'password_algo' => 'argon2id'], ['id' => $account]);
+        $this->db->run(
+            'DELETE FROM sessions WHERE account_id = :id AND id IS DISTINCT FROM CAST(:session AS uuid)',
+            ['id' => $account, 'session' => $session],
+        );
+        $this->db->run('UPDATE password_resets SET used_at = now() WHERE account_id = :id AND used_at IS NULL', ['id' => $account]);
+    }
+
+    private function account(string $email): ?string
+    {
+        return $this->db->one("SELECT id FROM accounts WHERE lower(email) = lower(:email) AND status = 'active'", ['email' => $email])?->string('id');
+    }
+}

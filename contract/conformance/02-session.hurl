@@ -2,9 +2,9 @@
 POST {{base}}/auth/register
 Content-Type: application/json
 {
-  "email": "j1-{{run}}@conformite.test",
+  "email": "s1-{{run}}@conformite.test",
   "password": "motdepasse-long",
-  "handle": "J1-{{run}}"
+  "handle": "S1-{{run}}"
 }
 HTTP 201
 [Captures]
@@ -30,7 +30,7 @@ j1: jsonpath "$.token"
 POST {{base}}/auth/login
 Content-Type: application/json
 {
-  "identifier": "J1-{{run}}",
+  "identifier": "S1-{{run}}",
   "password": "motdepasse-long"
 }
 HTTP 200
@@ -38,14 +38,14 @@ HTTP 200
 cookie "ptournois_session[HttpOnly]" exists
 cookie "ptournois_session[Secure]" exists
 cookie "ptournois_session[SameSite]" == "Lax"
-jsonpath "$.player.handle" == "J1-{{run}}"
+jsonpath "$.player.handle" == "S1-{{run}}"
 body not contains "password"
 
 # Courriel déjà pris, sans tenir compte de la casse
 POST {{base}}/auth/register
 Content-Type: application/json
 {
-  "email": "J1-{{run}}@Conformite.test",
+  "email": "S1-{{run}}@Conformite.test",
   "password": "motdepasse-long",
   "handle": "Z-{{run}}"
 }
@@ -59,7 +59,7 @@ jsonpath "$.code" == "already-exists"
 POST {{base}}/auth/login
 Content-Type: application/json
 {
-  "identifier": "J1-{{run}}",
+  "identifier": "S1-{{run}}",
   "password": "faux"
 }
 HTTP 401
