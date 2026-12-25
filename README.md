@@ -8,7 +8,7 @@ Le détail des phases et des décisions est dans [PLAN.md](PLAN.md).
 | `legacy/phpTournois` | L'original, sous PHP 8.5 et Docker (submodule) | fait, port 8090 |
 | `contract` | Domaine, OpenAPI, schéma, vecteurs et tests communs | phase 2 |
 | `tools/legacy-import` | Import des données de phpTournois | phase 2 |
-| `api-php` | API Symfony + API Platform | phase 3 |
+| `api-php` | API Symfony + API Platform | phase 3 : 73 opérations sur 73, port 8091 |
 | `api-rust` | API Axum + sqlx | phase 4 |
 | `api-go` | API `net/http` + sqlc | phase 4 |
 | `front` | Front SvelteKit | phase 5 |
@@ -16,7 +16,7 @@ Le détail des phases et des décisions est dans [PLAN.md](PLAN.md).
 
 ## Démarrer
 
-Après un clone, récupérer le submodule :
+Le profil `legacy` demande le submodule :
 
 ```sh
 git submodule update --init
@@ -26,7 +26,7 @@ Docker suffit ensuite :
 
 ```sh
 docker compose --profile legacy up   # phpTournois, http://localhost:8090
-docker compose --profile php up      # PostgreSQL seul pour l'instant (aussi : rust, go)
+docker compose --profile php up      # API PHP et PostgreSQL, http://localhost:8091/v1/health
 ```
 
 Le mot de passe du compte `admin` de phpTournois s'affiche dans les journaux au premier démarrage.

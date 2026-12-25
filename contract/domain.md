@@ -1,6 +1,6 @@
 # Modèle de domaine
 
-> Statut : **validé le 2026-12-24**. L'[OpenAPI](openapi.yaml), le [schéma SQL](db/README.md), les [vecteurs](vectors/README.md) et l'import en découlent.
+> Statut : **validé le 2026-12-24**. Précisé le même jour avec la première API. L'[OpenAPI](openapi.yaml), le [schéma SQL](db/README.md), les [vecteurs](vectors/README.md) et l'import en découlent.
 
 Ce document fixe le vocabulaire, les invariants, les états et les droits communs aux trois API. Les règles propres à chaque type d'étape sont dans [formats/](formats/README.md).
 
@@ -134,7 +134,7 @@ draft ──► registration_open ◄──► registration_closed ──► in_
 | Transition | Conditions |
 |---|---|
 | `draft → registration_open` | au moins une étape, configuration valide |
-| `registration_open ↔ registration_closed` | réouverture permise tant que rien n'a démarré |
+| `registration_open ↔ registration_closed` | réouverture permise tant que rien n'a démarré ; un ladder ouvert accepte aussi des inscriptions en `in_progress` ([ladder.md](formats/ladder.md#inscription)) |
 | `registration_closed → in_progress` | effectif suffisant pour la première étape, check-in clos ; fige les rosters et génère l'étape 1 |
 | `in_progress → completed` | dernière étape terminée ; fige le classement final |
 | `* → cancelled` | motif obligatoire ; définitif |
@@ -186,9 +186,10 @@ pending ──(places connues)──► ready ──► live ──► reported 
 - `reported` : un camp a saisi le score. Avec `confirmation = opponent`, l'autre camp saisit à son tour :
   - scores identiques → `completed` ;
   - scores différents → `disputed`, un arbitre tranche.
-- Si `auto_confirm_after` est défini, un score sans réponse est validé à l'échéance.
+- Si `auto_confirm_after` est défini, un score sans réponse est validé à l'échéance. L'API l'applique à la première lecture ou écriture qui suit, et date la fin de la rencontre à l'échéance.
 - Un arbitre peut saisir un résultat final à tout moment.
-- `cancelled` : rencontre devenue sans objet (deux places vides, reset non nécessaire, étape annulée).
+- **Rouvrir** : un arbitre peut ramener à `ready` une rencontre `live`, `reported`, `disputed` ou `completed`. Son résultat et ses scores déclarés sont effacés ; les règles du § 5.5 s'appliquent si elle était terminée.
+- `cancelled` : rencontre devenue sans objet (deux places vides, reset non nécessaire, étape annulée). Un arbitre peut aussi annuler une rencontre de ladder ; son numéro de validation est conservé.
 
 | `matchs.status` legacy | État |
 |---|---|
@@ -215,6 +216,7 @@ Chaque correction garde une trace : auteur, date, ancienne valeur, motif.
 
 ### 5.6 Forfait, abandon et disqualification
 
+- La base distingue un forfait déclaré d'un forfait dû à un retrait (`match_slots.auto_forfeit`) : seul le second est recalculé.
 - **Forfait** d'une rencontre : l'adversaire gagne sur le score de forfait (`(best_of + 1) / 2` à 0 si `best_of` est impair, `best_of` à 0 s'il est pair) ; aucun score de manche n'est créé. Les manches déjà saisies restent consultables, mais ne comptent dans aucun classement.
 - **Double forfait** : aucun vainqueur. En arbre, la place alimentée devient `empty`.
 - **Abandon ou disqualification** : les résultats acquis restent, les rencontres non terminées deviennent des forfaits, y compris celles que le participant atteindrait ensuite (loser bracket). En poules, l'option `void_all` annule au contraire tous ses matchs.

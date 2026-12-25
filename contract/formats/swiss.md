@@ -6,7 +6,7 @@
 
 | Champ | Défaut | Sens |
 |---|---|---|
-| `rounds` | `ceil(log2(n))` | nombre de tours, au plus N / 2 où N est l'effectif arrondi au pair supérieur ; ignoré avec des seuils |
+| `rounds` | `ceil(log2(n))` | nombre de tours ; sans valeur choisie, absent de la configuration jusqu'à la génération, faute d'effectif connu ; au plus N / 2 où N est l'effectif arrondi au pair supérieur ; ignoré avec des seuils |
 | `wins_to_advance`, `losses_to_eliminate` | absents | seuils, à donner ensemble (CS2 : 3 et 3) |
 | `first_round` | `slide` | `slide` : 1–9, 2–10… pour 16 ; `fold` : 1–16, 2–15… |
 | `points` | `{win: 2, draw: 1, loss: 0, forfeit: 0}` | entiers |
@@ -27,6 +27,10 @@ Un tour n'est généré que si toutes les rencontres du précédent sont termin�
 7. **Revanches.** Si aucun appariement complet n'existe sans revanche, recommencer en autorisant une revanche, puis deux, etc. Les adversaires déjà rencontrés se placent après tous les autres candidats.
 
 Le résultat est donc défini sans ambiguïté : **le moins de revanches possible, puis le premier appariement dans l'ordre des candidats**. Une implémentation peut élaguer la recherche (test d'existence d'un couplage parfait) tant qu'elle rend ce résultat. Les matchs sont numérotés dans l'ordre où ils sont formés, le mieux classé en place 1.
+
+## Correction
+
+Un résultat se corrige tant que le tour suivant n'est pas généré (`downstream-started` ensuite).
 
 ## Buchholz
 

@@ -204,6 +204,8 @@ class Stage:
 def separate_groups(seeds):
     """seeds : [(groupe, rang, participant)]. Voir formats/README.md, § 6."""
     seeds = list(seeds)
+    if len(seeds) < 2:
+        return seeds
     n, size = len(seeds), 1
     while size < n:
         size *= 2
@@ -562,6 +564,10 @@ class Swiss(LeagueStage):
 
     def running(self, stats):
         return [e for e in self.entries if self.status(stats, e) == "active"]
+
+    def check_correction(self, match):
+        """Un résultat qui a servi à apparier le tour suivant n'est plus corrigeable."""
+        require(match["round"] == self.round, "downstream-started")
 
     def round_done(self):
         return all(m["state"] == "completed" for m in self.matches.values())

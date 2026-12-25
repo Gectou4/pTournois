@@ -1,0 +1,14 @@
+parameters:
+    env(CONTRACT_PATH): '%kernel.project_dir%/../contract/openapi.yaml'
+    env(ALLOWED_ORIGINS): 'http://localhost:8094'
+    env(LOGIN_MAX_PER_IDENTIFIER): '10'
+    env(LOGIN_MAX_PER_IP): '100'
+
+services:
+    _defaults:
+        autowire: true
+        autoconfigure: true
+
+    App\:
+        resource: '../src/'
+        exclude: ['../src/Engine/', '../src/Kernel.php']

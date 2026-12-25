@@ -29,6 +29,13 @@ Pour les tests de contraintes, remplacer `sh /db/migrate.sh --seed` par `psql -f
 - `version` sert de verrou optimiste : l'application l'incrémente à chaque écriture.
 - `updated_at` est tenu à jour par l'application, sans trigger.
 
+## Migrations
+
+| Fichier | Objet |
+|---|---|
+| `0001_initial` | schéma complet |
+| `0002_auto_forfeit` | distingue un forfait dû à un retrait |
+
 ## Ce que la base ne vérifie pas
 
 Ces règles restent à la charge des API : transitions d'état, capacité, taille du roster, absence de cycle dans l'arbre au-delà d'un match, cohérence entre score et manches, et configuration figée après le démarrage.

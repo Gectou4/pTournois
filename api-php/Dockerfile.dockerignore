@@ -1,0 +1,7 @@
+*
+!api-php
+!contract
+api-php/vendor
+api-php/var
+**/.env*
+**/__pycache__

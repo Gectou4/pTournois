@@ -27,7 +27,7 @@ Une étape est une fonction pure de trois entrées : sa **configuration**, ses *
 
 `qualifiers` échoue si l'étape n'est pas terminée. Les erreurs communes sont `invalid-config`, `not-enough-entries`, `match-not-ready`, `invalid-result`, `draw-not-allowed`, `downstream-started`, `round-not-complete`, `stage-complete` et `stage-not-complete`. Une opération refusée ne change pas l'état.
 
-Le journal contient aussi les **retraits** (abandon ou disqualification). Les rencontres terminées au moment du retrait restent acquises. Enregistrer à nouveau le résultat d'une rencontre le corrige ; c'est refusé (`downstream-started`) en arbre si une rencontre en aval a déjà un résultat, et en FFA si le tour suivant est généré.
+Le journal contient aussi les **retraits** (abandon ou disqualification). Les rencontres terminées au moment du retrait restent acquises. Enregistrer à nouveau le résultat d'une rencontre le corrige ; c'est refusé (`downstream-started`) en arbre si une rencontre en aval a déjà un résultat, et en suisse ou en FFA si le tour suivant est généré.
 
 ## 2. Identité et ordre des rencontres
 
