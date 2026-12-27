@@ -1,0 +1,4 @@
+framework:
+    secret: '%env(APP_SECRET)%'
+    session: false
+    http_method_override: false

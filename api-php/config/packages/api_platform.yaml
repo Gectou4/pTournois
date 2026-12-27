@@ -1,0 +1,16 @@
+api_platform:
+    title: API pTournois
+    # Le contrat est contract/openapi.yaml : aucune documentation n'est générée ici.
+    enable_docs: false
+    enable_entrypoint: false
+    enable_swagger: false
+    enable_swagger_ui: false
+    enable_re_doc: false
+    formats:
+        json: ['application/json']
+    patch_formats:
+        json: ['application/merge-patch+json']
+    error_formats:
+        jsonproblem: ['application/problem+json']
+    mapping:
+        paths: ['%kernel.project_dir%/src/Api']

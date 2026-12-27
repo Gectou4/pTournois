@@ -2,32 +2,40 @@
 #   docker compose --profile legacy up
 #
 #   legacy : phpTournois sous PHP 8.5, http://localhost:8090
+#   php    : API PHP et sa base, http://localhost:8091/v1
 #
 # Chaque phase ajoute ses services :
-#   phase 3 : api-php   -> profil php,    port 8091
 #   phase 4 : api-rust  -> profil rust,   port 8092
 #   phase 4 : api-go    -> profil go,     port 8093
 #   phase 5 : front     -> profil front,  port 8094
 name: ptournois
 
 services:
-  # Même définition que le compose.yaml du submodule, avec la base ci-dessous.
+  # Reprend le service `app` du submodule. Pas d'`extends` : sans le submodule, aucun autre profil ne démarrerait.
   legacy:
-    extends:
-      file: legacy/phpTournois/compose.yaml
-      service: app
+    build: legacy/phpTournois
     profiles: [legacy]
     environment:
       PHPT_DB_HOST: legacy-db
       PHPT_DB_NAME: ${LEGACY_DB_NAME:-phptournois}
       PHPT_DB_USER: ${LEGACY_DB_USER:-phptournois}
       PHPT_DB_PASSWORD: ${LEGACY_DB_PASSWORD:-phptournois}
-    volumes: !override
+      PHPT_DB_PASSWORD_FILE: /run/phpt/db
+      PHPT_ADMIN_USER: ${PHPT_ADMIN_USER:-admin}
+      PHPT_ADMIN_EMAIL: ${PHPT_ADMIN_EMAIL:-admin@example.org}
+      PHPT_ADMIN_PASSWORD: ${PHPT_ADMIN_PASSWORD:-}
+      PHPT_SITE_URL: http://localhost:${PHPT_PORT:-8090}
+      PHPT_DEBUG: ${PHPT_DEBUG:-}
+      PHPT_SMTP_PORT: ${PHPT_SMTP_PORT:-}
+      PHPT_SECRET: ${PHPT_SECRET:-}
+    ports:
+      - "127.0.0.1:${PHPT_PORT:-8090}:80"
+    volumes:
       - legacy-avatars:/var/www/html/images/avatars
       - legacy-album:/var/www/html/images/album
       - legacy-matchs:/var/www/html/matchs
       - legacy-export:/var/www/html/include/export
-    depends_on: !override
+    depends_on:
       legacy-db:
         condition: service_healthy
 
@@ -67,6 +75,47 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
+
+  # Applique les migrations du contrat et les données fournies, puis s'arrête.
+  api-db-migrate:
+    image: postgres:17-alpine
+    profiles: [php, rust, go]
+    command: ["sh", "/db/migrate.sh", "--seed"]
+    environment:
+      PGHOST: api-db
+      PGDATABASE: ${API_DB_NAME:-ptournois}
+      PGUSER: ${API_DB_USER:-ptournois}
+      PGPASSWORD: ${API_DB_PASSWORD:-ptournois}
+    volumes:
+      - ./contract/db:/db:ro
+    depends_on:
+      api-db:
+        condition: service_healthy
+
+  api-php:
+    build:
+      context: .
+      dockerfile: api-php/Dockerfile
+      target: app
+    profiles: [php]
+    environment:
+      DATABASE_URL: "postgresql://${API_DB_USER:-ptournois}:${API_DB_PASSWORD:-ptournois}@api-db:5432/${API_DB_NAME:-ptournois}?serverVersion=17"
+      APP_SECRET: ${API_PHP_SECRET:-}
+      ALLOWED_ORIGINS: ${API_ALLOWED_ORIGINS:-http://localhost:8094}
+      LOGIN_MAX_PER_IDENTIFIER: ${API_LOGIN_MAX_PER_IDENTIFIER:-10}
+      LOGIN_MAX_PER_IP: ${API_LOGIN_MAX_PER_IP:-100}
+    ports:
+      - "127.0.0.1:${API_PHP_PORT:-8091}:80"
+    depends_on:
+      api-db-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+      start_interval: 1s
 
 volumes:
   legacy-db:

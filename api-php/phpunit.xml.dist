@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php" cacheDirectory="var/phpunit" colors="false"
+         failOnWarning="true" failOnRisky="true" failOnDeprecation="true">
+    <testsuites>
+        <testsuite name="engine"><directory>tests/Engine</directory></testsuite>
+        <testsuite name="database"><directory>tests/Database</directory></testsuite>
+        <testsuite name="http"><directory>tests/Http</directory></testsuite>
+    </testsuites>
+    <source><include><directory>src</directory></include></source>
+</phpunit>

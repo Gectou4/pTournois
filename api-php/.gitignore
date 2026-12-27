@@ -1,0 +1,7 @@
+/var/
+/vendor/
+/public/bundles/
+/config/reference.php
+/config/schema.json
+/phpunit.xml
+/.phpunit.cache/

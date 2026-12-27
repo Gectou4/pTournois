@@ -135,7 +135,7 @@ Ordre d'implémentation conseillé : poules → élimination simple → double �
 - ADR par choix structurant — **O**.
 
 ### Phase 3 — API PHP de référence (dépend de 2)
-- Stack : **Symfony (dernière LTS) + API Platform** (D6), Doctrine, PHPStan niveau max, tests Pest/PHPUnit, PHP 8.5.
+- Stack : **Symfony 8.2 + API Platform 5.1** (D6), Doctrine, PHPStan niveau max, tests PHPUnit, PHP 8.6 (D0). Symfony 8.2 est maintenue jusqu'en juillet 2027 : passer ensuite à la 8.3, puis à la 8.4 LTS.
 - Le moteur de formats (§ 2.1) est une couche domaine pure, sans framework, testée contre `vectors/`.
 - Modèles : architecture et moteur d'arbres **O** ; ressources/CRUD/tests **S** ; revue `audit` ; runs de tests `tests` (H).
 
@@ -199,13 +199,13 @@ Le front peut démarrer sur un mock généré depuis `openapi.yaml` (Prism) avan
 
 | # | Sujet | Statut |
 |---|---|---|
-| D0 | Version PHP | ✅ **PHP 8.5** (image officielle `php:8.5-apache`) |
+| D0 | Version PHP | ✅ **PHP 8.5** pour le legacy (`php:8.5-apache`) ; **PHP 8.6** pour l'API PHP (`php:8.6-apache`), décidé le 2026-12-24 |
 | D1 | Où vit le portage PHP | ✅ Branche `php85` + PR sur `Gectou4/phpTournois`, inclus ici en submodule |
 | D2 | Base des nouvelles API | ✅ PostgreSQL (legacy reste sur MariaDB) |
 | D3 | Périmètre v1 | ✅ Cœur tournoi **+ formats multiples** (poules, arbres, suisse, FFA, ladder) et profils par jeu (§ 2.1) |
 | D4 | Framework front | ✅ SvelteKit (nouveau pour toi : prévoir un court guide de prise en main dans `front/README.md`) |
 | D5 | Sécurité du legacy | ✅ Option A + B en filet ; durcissement à réévaluer pendant l'implémentation (CSRF, CSP, limitation des tentatives de login, sessions) |
-| D6 | Framework API PHP | ✅ **Symfony + API Platform** (choix délégué, cf. note) |
+| D6 | Framework API PHP | ✅ **Symfony 8.2 + API Platform 5.1** (choix délégué, cf. note) ; dernière version stable plutôt que LTS, décidé le 2026-12-24 |
 
 ### Note D6 — Laravel Rust / Laravel Go
 Laravel a sorti début décembre 2026 deux **bêtas** : Laravel Rust (sur Axum + Tokio) et Laravel Go (sur `net/http`). **On ne les utilise pas pour les API Rust et Go** :

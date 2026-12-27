@@ -18,6 +18,10 @@ Classement permanent alimenté par des défis en duel. Il n'a ni tours ni fin na
 
 Le legacy n'applique aucune de ces limites. Elles se désactivent avec `null`.
 
+## Inscription
+
+Un ladder accepte des participants tant qu'il est ouvert, même une fois le tournoi démarré. Le mode d'inscription et la capacité s'appliquent. Un participant accepté passe aussitôt à `active`, prend le seed suivant et la cote de départ.
+
 ## Défi
 
 ```
@@ -29,7 +33,7 @@ proposed ──► accepted ──► (rencontre créée, voir domain.md § 5.4)
     └──► cancelled (par son auteur)
 ```
 
-Accepter un défi crée une rencontre `ready`. Une date peut être renégociée avant l'acceptation. Refuser un défi ne change pas la cote. Le score suit la double saisie et la contestation communes à toutes les rencontres.
+Un défi expire à la première lecture ou écriture qui suit son échéance : aucune tâche planifiée n'est nécessaire. Accepter un défi crée une rencontre `ready`. Une date peut être renégociée avant l'acceptation. Refuser un défi ne change pas la cote. Le score suit la double saisie et la contestation communes à toutes les rencontres.
 
 ## Cote Elo
 

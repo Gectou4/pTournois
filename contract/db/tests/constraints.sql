@@ -65,6 +65,7 @@ SELECT pg_temp.refuse(label, expected, stmt) FROM (VALUES
 ('[10] participant face à lui-même', '23505', $$UPDATE match_slots SET entry_id = pg_temp.u(51) WHERE match_id = pg_temp.u(80)$$),
 ('[12] rencontre terminée sans issue', '23514', $$UPDATE matches SET state = 'completed' WHERE id = pg_temp.u(80)$$),
 ('source dans une autre étape', '23503', $$UPDATE match_slots SET stage_id = pg_temp.u(61) WHERE match_id = pg_temp.u(82)$$),
+('forfait automatique sans forfait', '23514', $$UPDATE match_slots SET auto_forfeit = true WHERE match_id = pg_temp.u(80) AND number = 1$$),
 ('défi croisé déjà ouvert', '23505', $$INSERT INTO challenges (id, stage_id, challenger_entry_id, challenged_entry_id, awaiting_entry_id, proposed_for) VALUES (pg_temp.u(99), pg_temp.u(61), pg_temp.u(52), pg_temp.u(51), pg_temp.u(51), now())$$),
 ('défi contre soi-même', '23514', $$INSERT INTO challenges (id, stage_id, challenger_entry_id, challenged_entry_id, awaiting_entry_id, proposed_for) VALUES (pg_temp.u(99), pg_temp.u(61), pg_temp.u(53), pg_temp.u(53), pg_temp.u(53), now())$$),
 ('défi accepté sans rencontre', '23514', $$UPDATE challenges SET state = 'accepted'$$)

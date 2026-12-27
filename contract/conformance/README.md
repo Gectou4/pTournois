@@ -8,6 +8,13 @@ Suite HTTP indépendante du langage, jouée contre chaque API (Docker nécessair
 | `02-session.hurl` | inscription, cookie, jetons, origine, mots de passe legacy |
 | `03-tournoi.hurl` | un tournoi à 4 joueurs, du brouillon au classement : litige, forfait, correction, droits, versions |
 | `04-pagination.hurl` | curseurs et unicité |
+| `05-equipes.hurl` | équipes, rosters, veto, staff, presets, comptes |
+| `06-poules.hurl` | poules puis arbre : qualification, réouverture, disqualification |
+| `07-suisse.hurl` | tours générés, annulés, classés |
+| `08-ffa.hurl` | heats, tours, classement |
+| `09-ladder.hurl` | défis, cotes, correction, annulation |
+| `10-inscriptions.hurl` | validation, capacité, pointage, groupes coop |
+| `11-gestion.hurl` | profils, catalogue, étapes, seeds, planification |
 | `fixtures.sql` | comptes nécessaires, à charger dans une base **de test** (mots de passe publics) |
 | `run.sh` | lance Hurl, puis Schemathesis à partir de l'OpenAPI |
 
@@ -25,4 +32,6 @@ Schemathesis envoie des écritures aléatoires : ne jamais viser une base utile.
 
 ## État
 
-Aucune API n'existe encore : les scénarios n'ont pas été joués contre une vraie implémentation. Leur syntaxe, leurs routes, leurs corps de requête et leurs statuts ont été contrôlés contre l'OpenAPI. Ils couvrent 28 opérations sur 72 ; les équipes, les autres formats, le veto et les défis restent à écrire avec la première API.
+Les scénarios Hurl couvrent les 73 opérations.
+
+L'API PHP passe toute la suite.

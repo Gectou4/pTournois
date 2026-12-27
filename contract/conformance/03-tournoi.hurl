@@ -28,9 +28,9 @@ admin: jsonpath "$.token"
 POST {{base}}/auth/register
 Content-Type: application/json
 {
-  "email": "j1-{{run}}@conformite.test",
+  "email": "t1-{{run}}@conformite.test",
   "password": "motdepasse-long",
-  "handle": "J1-{{run}}"
+  "handle": "T1-{{run}}"
 }
 HTTP 201
 [Captures]
@@ -56,9 +56,9 @@ j1: jsonpath "$.token"
 POST {{base}}/auth/register
 Content-Type: application/json
 {
-  "email": "j2-{{run}}@conformite.test",
+  "email": "t2-{{run}}@conformite.test",
   "password": "motdepasse-long",
-  "handle": "J2-{{run}}"
+  "handle": "T2-{{run}}"
 }
 HTTP 201
 [Captures]
@@ -84,9 +84,9 @@ j2: jsonpath "$.token"
 POST {{base}}/auth/register
 Content-Type: application/json
 {
-  "email": "j3-{{run}}@conformite.test",
+  "email": "t3-{{run}}@conformite.test",
   "password": "motdepasse-long",
-  "handle": "J3-{{run}}"
+  "handle": "T3-{{run}}"
 }
 HTTP 201
 [Captures]
@@ -112,9 +112,9 @@ j3: jsonpath "$.token"
 POST {{base}}/auth/register
 Content-Type: application/json
 {
-  "email": "j4-{{run}}@conformite.test",
+  "email": "t4-{{run}}@conformite.test",
   "password": "motdepasse-long",
-  "handle": "J4-{{run}}"
+  "handle": "T4-{{run}}"
 }
 HTTP 201
 [Captures]
@@ -565,7 +565,7 @@ HTTP 422
 [Asserts]
 header "Content-Type" contains "application/problem+json"
 jsonpath "$.status" == 422
-jsonpath "$.code" == "draw-not-allowed"
+jsonpath "$.code" == "invalid-result"
 
 # Premier score
 POST {{base}}/matches/{{m1}}/reports

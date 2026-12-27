@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API pTournois
-  version: 1.0.0
+  version: 1.1.0
   summary: Contrat commun aux API PHP, Rust et Go.
   license:
     name: GPL v2 ou ultérieure
@@ -24,6 +24,7 @@ info:
     - Navigateur : cookie de session `HttpOnly`, `Secure`, `SameSite=Lax`. Une écriture dont
       l'en-tête `Origin` n'est pas autorisé est refusée (`origin-not-allowed`).
     - Client : jeton personnel dans `Authorization: Bearer`.
+    - Quand l'authentification est facultative, une session ou un jeton invalide est ignoré.
 servers:
   - url: http://localhost:8091/v1
     description: API PHP
@@ -107,6 +108,7 @@ paths:
       operationId: logout
       tags: [Session]
       summary: Fermer la session courante
+      description: Avec un jeton, répond `204` sans le révoquer.
       responses:
         '204': { description: Session fermée }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -246,6 +248,7 @@ paths:
                   - { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Account' } } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Invalid' }
   /accounts/{account_id}:
     parameters:
       - { name: account_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
@@ -777,7 +780,7 @@ paths:
       operationId: setStaff
       tags: [Tournois]
       summary: Nommer un organisateur ou un arbitre
-      description: Réservé au propriétaire. Nommer un nouvel `owner` transfère le tournoi ; l'ancien devient `organizer`.
+      description: Réservé au propriétaire. Nommer un nouvel `owner` transfère le tournoi ; l'ancien devient `organizer`. Donner un autre rôle au propriétaire est refusé (`owner-cannot-leave`).
       requestBody:
         required: true
         content:
@@ -794,6 +797,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Invalid' }
     delete:
       operationId: removeStaff
@@ -836,7 +840,8 @@ paths:
       description: |
         Un joueur s'inscrit lui-même ; un propriétaire ou capitaine inscrit son équipe ; un
         organisateur inscrit n'importe qui, même en mode `invite`. Selon le mode et la capacité, le
-        participant est `accepted`, `pending` ou `waitlisted`.
+        participant est `accepted`, `pending` ou `waitlisted`. Un ladder ouvert accepte des inscriptions
+        en `in_progress` ; le participant accepté est alors `active`.
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/EntryInput' } } }
@@ -1201,6 +1206,42 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /matches/{match_id}/transitions:
+    parameters:
+      - { $ref: '#/components/parameters/MatchId' }
+    post:
+      operationId: transitionMatch
+      tags: [Rencontres]
+      summary: Rouvrir ou annuler une rencontre
+      description: |
+        Réservé aux arbitres.
+        - `ready` : rouvre une rencontre lancée, déclarée, en litige ou terminée, et efface ses scores.
+          Mêmes limites que pour corriger une rencontre terminée (`downstream-started`) ;
+        - `cancelled` : annule une rencontre de ladder ; les cotes sont recalculées.
+      parameters:
+        - { $ref: '#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [to]
+              properties:
+                to: { type: string, enum: [ready, cancelled] }
+                reason: { type: string, minLength: 1, maxLength: 500, description: Obligatoire si la rencontre est terminée }
+      responses:
+        '200':
+          description: Rencontre dans son nouvel état
+          headers: { ETag: { $ref: '#/components/headers/ETag' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/Match' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '412': { $ref: '#/components/responses/Stale' }
+        '422': { $ref: '#/components/responses/Invalid' }
   /matches/{match_id}/reports:
     parameters:
       - { $ref: '#/components/parameters/MatchId' }
@@ -1474,7 +1515,7 @@ components:
       properties:
         status: { type: string, enum: [ok] }
         implementation: { type: string, enum: [php, rust, go] }
-        contract_version: { type: string, examples: [1.0.0] }
+        contract_version: { type: string, examples: [1.1.0] }
 
     # ── Comptes ──
     GlobalRole: { type: [string, 'null'], enum: [admin, tournament_admin, community_manager, null] }
@@ -2028,7 +2069,7 @@ components:
         position: { type: integer, minimum: 1 }
         name: { type: string }
         type: { $ref: '#/components/schemas/StageType' }
-        config: { type: object, description: "Configuration complète, valeurs par défaut comprises" }
+        config: { type: object, description: "Configuration complète, valeurs par défaut comprises. `rounds` d'un suisse, s'il n'est pas choisi, est absent jusqu'à la génération." }
         qualification: { $ref: '#/components/schemas/Qualification' }
         state: { $ref: '#/components/schemas/StageState' }
         version: { type: integer, minimum: 1 }
@@ -2077,10 +2118,10 @@ components:
       type: array
       description: |
         Une valeur par place, dans l'ordre : score, temps en millisecondes ou position selon
-        `result_unit`. `null` : non classé.
+        `result_unit`. `null` : non classé. Une somme au-delà du maximum est refusée (`invalid-result`).
       minItems: 2
       maxItems: 256
-      items: { type: [integer, 'null'], minimum: 0 }
+      items: { type: [integer, 'null'], minimum: 0, maximum: 2147483647 }
     GameInputResult:
       type: object
       additionalProperties: false
