@@ -172,7 +172,7 @@ paths:
       operationId: updateMe
       tags: [Session]
       summary: Modifier son compte
-      description: Changer le courriel ou le mot de passe exige `current_password`.
+      description: Changer le courriel ou le mot de passe exige `current_password`. Les jetons du compte restent valables.
       requestBody:
         required: true
         content: { application/merge-patch+json: { schema: { $ref: '#/components/schemas/MePatch' } } }

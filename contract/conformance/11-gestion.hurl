@@ -86,7 +86,7 @@ map1: jsonpath "$.maps[0].id"
 map2: jsonpath "$.maps[1].id"
 map3: jsonpath "$.maps[2].id"
 
-# Changer de mot de passe
+# Changer de mot de passe : le jeton utilisé reste valable ensuite (ADR 0009)
 PATCH {{base}}/me
 Authorization: Bearer {{g1}}
 Content-Type: application/merge-patch+json
