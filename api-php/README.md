@@ -24,6 +24,8 @@ L'API n'envoie aucun courriel. Pour un mot de passe oublié, l'administrateur cr
 docker compose exec api-php php bin/console app:password-reset courriel@example.org
 ```
 
+Utiliser ce code ferme toutes les sessions du compte et révoque tous ses jetons.
+
 Les réglages sont dans [.env.example](../.env.example) : ports, origines autorisées, limite d'essais de connexion.
 
 ## État

@@ -15,12 +15,13 @@ Suite HTTP indépendante du langage, jouée contre chaque API (Docker nécessair
 | `09-ladder.hurl` | défis, cotes, correction, annulation |
 | `10-inscriptions.hurl` | validation, capacité, pointage, groupes coop |
 | `11-gestion.hurl` | profils, catalogue, étapes, seeds, planification |
+| `12-mot-de-passe.hurl` | réinitialisation : code à usage unique, sessions fermées, jetons révoqués |
 | `fixtures.sql` | comptes nécessaires, à charger dans une base **de test** (mots de passe publics) |
 | `run.sh` | lance Hurl, puis Schemathesis à partir de l'OpenAPI |
 
 ## Lancer la suite
 
-Charger `fixtures.sql`, puis, depuis Git Bash ou Linux :
+Charger `fixtures.sql` avant chaque passage (il contient un code à usage unique), puis, depuis Git Bash ou Linux :
 
 ```powershell
 sh contract/conformance/run.sh 8091

@@ -139,7 +139,7 @@ paths:
       operationId: confirmPasswordReset
       tags: [Session]
       summary: Choisir un nouveau mot de passe
-      description: Ferme toutes les sessions du compte.
+      description: Ferme toutes les sessions du compte et révoque tous ses jetons.
       security: []
       requestBody:
         required: true

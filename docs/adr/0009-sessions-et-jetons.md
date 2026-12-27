@@ -11,6 +11,7 @@ Le front est commun à trois API, et des outils externes doivent pouvoir appeler
 - Navigateur : cookie opaque `ptournois_session`, `HttpOnly`, `Secure`, `SameSite=Lax`. Une écriture dont l'`Origin` n'est pas autorisée est refusée.
 - Client : jeton personnel en `Authorization: Bearer`, à portée `read` ou `write`, montré une seule fois.
 - `logout` ferme une session. Appelé avec un jeton, il répond `204` sans révoquer ce jeton.
+- Réinitialiser un mot de passe oublié ferme toutes les sessions du compte et révoque tous ses jetons (ajout du 27 décembre 2026).
 - Sur une lecture publique, une session ou un jeton invalide est ignoré : la requête est anonyme.
 - La base ne conserve que l'empreinte des sessions et des jetons.
 

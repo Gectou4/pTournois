@@ -47,6 +47,7 @@ final readonly class PasswordReset
         return $secret;
     }
 
+    /** Ferme toutes les sessions et révoque tous les jetons : le compte a pu être compromis (ADR 0009). */
     public function confirm(#[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $password): bool
     {
         return $this->db->atomic(function () use ($secret, $password): bool {
@@ -58,7 +59,9 @@ final readonly class PasswordReset
             if (null === $row) {
                 return false;
             }
-            $this->replace($row->string('account_id'), $password, null);
+            $account = $row->string('account_id');
+            $this->replace($account, $password, null);
+            $this->db->run('DELETE FROM api_tokens WHERE account_id = :id', ['id' => $account]);
 
             return true;
         });
