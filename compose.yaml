@@ -117,6 +117,30 @@ services:
       start_period: 10s
       start_interval: 1s
 
+  api-go:
+    build:
+      context: .
+      dockerfile: api-go/Dockerfile
+      target: app
+    profiles: [go]
+    environment:
+      DATABASE_URL: "postgresql://${API_DB_USER:-ptournois}:${API_DB_PASSWORD:-ptournois}@api-db:5432/${API_DB_NAME:-ptournois}"
+      ALLOWED_ORIGINS: ${API_ALLOWED_ORIGINS:-http://localhost:8094}
+      LOGIN_MAX_PER_IDENTIFIER: ${API_LOGIN_MAX_PER_IDENTIFIER:-10}
+      LOGIN_MAX_PER_IP: ${API_LOGIN_MAX_PER_IP:-100}
+    ports:
+      - "127.0.0.1:${API_GO_PORT:-8093}:8080"
+    depends_on:
+      api-db-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/api", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+      start_interval: 1s
+
 volumes:
   legacy-db:
   legacy-avatars:
