@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO match_slots (match_id, stage_id, number, source_type, source_seed, source_match_id, entry_id, score, result, rank,\n                                  forfeited, auto_forfeit)\n         SELECT n.match_id, $1, n.number, n.source_type, n.source_seed, n.source_match_id, n.entry_id, n.score, n.result, n.rank,\n                n.forfeited, n.auto_forfeit\n         FROM jsonb_to_recordset($2) AS n (match_id uuid, number int, source_type text, source_seed int, source_match_id uuid, entry_id uuid,\n                                           score int, result text, rank int, forfeited boolean, auto_forfeit boolean)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5bb36e8e7a8cf0841cb4333b435276f0e3c23eba75879a2e9c426d7ee8c9798d"
+}

@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE challenges SET state = 'cancelled', updated_at = now() WHERE stage_id = $1 AND state = 'proposed'\n         AND ($2::uuid IS NULL OR $2 IN (challenger_entry_id, challenged_entry_id))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "75b60ba4dcca2d3464e3a05b47627870127e131c8659f72369d88bc8b37940ca"
+}

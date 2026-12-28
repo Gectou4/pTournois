@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM ladder_ratings WHERE stage_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "9cad5aeca2dc2eafbe23ac0a50bef21f18f5f16dd581676e8cc6300b4272d7ae"
+}

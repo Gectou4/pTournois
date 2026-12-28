@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE entries SET seed = NULL WHERE tournament_id = $1 AND seed IS NOT NULL",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "98a2c37bee73d737b258f06055134245ec53d73077cb20dd1fec592787eda563"
+}

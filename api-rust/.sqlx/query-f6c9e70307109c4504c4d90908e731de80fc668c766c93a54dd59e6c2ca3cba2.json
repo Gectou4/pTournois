@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE match_slots SET entry_id = NULL WHERE match_id = ANY ($1) AND source_type IN ('seed', 'winner', 'loser')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f6c9e70307109c4504c4d90908e731de80fc668c766c93a54dd59e6c2ca3cba2"
+}

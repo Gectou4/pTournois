@@ -1,0 +1,102 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT a.id AS \"id!: _\", a.email, a.locale AS \"locale!\", a.global_role AS \"global_role: _\", a.status AS \"status!: _\",\n                      a.suspension_reason, a.created_at AS \"created_at!: _\"\n               FROM accounts a LEFT JOIN players p ON p.account_id = a.id\n         WHERE ($1::text IS NULL OR a.email ILIKE $1 OR p.handle ILIKE $1) AND ($2::uuid IS NULL OR a.id > $2)\n         ORDER BY a.id LIMIT $3",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "email",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "email"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "locale!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "locale"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "global_role: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "global_role"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "status!: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "suspension_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "suspension_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "created_at!: _",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      true,
+      false,
+      true,
+      false
+    ]
+  },
+  "hash": "743612d59f4c96b6bce54266119a1898aa3d7f680e1135b7bc9c4da5e8ae92a8"
+}

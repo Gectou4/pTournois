@@ -1,0 +1,26 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tournaments SET name = COALESCE($2, name), slug = COALESCE($3, slug), description = COALESCE($4, description),\n                game_id = COALESCE($5, game_id), participation = COALESCE($6, participation), ruleset = $7, capacity = $8,\n                registration_mode = COALESCE($9, registration_mode), check_in_opens_at = $10, check_in_closes_at = $11,\n                starts_at = CASE WHEN $12 THEN $13 ELSE starts_at END, version = version + 1, updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text",
+        "Uuid",
+        "Text",
+        "Jsonb",
+        "Int4",
+        "Text",
+        "Timestamptz",
+        "Timestamptz",
+        "Bool",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1fde31f5af08b2bbb27460655d4431a33059a93fc837a4e5819c3a606347c658"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stage_entries SET group_id = NULL, status = CASE status WHEN 'withdrawn' THEN status ELSE 'active' END WHERE stage_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2b6dcad20b9c5ada964466e871292d0b9be77728f2f5afce70d35b17035c483f"
+}

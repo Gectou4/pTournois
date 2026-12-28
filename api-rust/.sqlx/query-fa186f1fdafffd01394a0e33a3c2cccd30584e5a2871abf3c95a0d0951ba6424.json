@@ -1,0 +1,216 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT m.id AS \"id: _\", m.stage_id AS \"stage_id: _\", g.kind AS \"group_kind: _\",\n                      g.number AS group_number, m.key, m.round, m.position, m.best_of, m.state AS \"state: _\", m.outcome AS \"outcome: _\",\n                      m.rated, m.validation_no, m.scheduled_at AS \"scheduled_at: _\", m.completed_at AS \"completed_at: _\", m.version,\n                      s.state AS \"stage_state: _\"\n               FROM matches m JOIN stages s ON s.id = m.stage_id\n               JOIN (SELECT id, kind, number, array_position(ARRAY['pool', 'winners', 'losers', 'final', 'third_place', 'swiss', 'ffa', 'ladder'], kind) AS rank\n                     FROM stage_groups) g ON g.id = m.group_id WHERE m.stage_id = $1 AND ($2::text IS NULL OR m.state = $2) AND ($3::int IS NULL OR m.round = $3)\n           AND ($4::uuid IS NULL OR EXISTS (SELECT 1 FROM match_slots x WHERE x.match_id = m.id AND x.entry_id = $4))\n           AND (g.rank, g.number, m.round, m.position) > ($5::int, $6::int, $7::int, $8::int)\n         ORDER BY g.rank, g.number, m.round, m.position LIMIT $9",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "stage_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "stage_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "group_kind: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stage_groups",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "group_number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stage_groups",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "key",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "key"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "round",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "round"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "position",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "position"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "best_of",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "best_of"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "state: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "outcome: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "outcome"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "rated",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "rated"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "validation_no",
+        "type_info": "Int8",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "validation_no"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "scheduled_at: _",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "scheduled_at"
+          }
+        }
+      },
+      {
+        "ordinal": 13,
+        "name": "completed_at: _",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "completed_at"
+          }
+        }
+      },
+      {
+        "ordinal": 14,
+        "name": "version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 15,
+        "name": "stage_state: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "state"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Int4",
+        "Uuid",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int4",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "fa186f1fdafffd01394a0e33a3c2cccd30584e5a2871abf3c95a0d0951ba6424"
+}

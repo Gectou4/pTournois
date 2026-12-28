@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ladder_ratings (stage_id, entry_id, initial_rating, rating)\n         SELECT stage_id, entry_id, $2, $2 FROM stage_entries WHERE stage_id = $1 ON CONFLICT DO NOTHING",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fbf4856a8f30ea52a6fd0668ba7e76d0a902be8d8123d4955643d21a84311b13"
+}

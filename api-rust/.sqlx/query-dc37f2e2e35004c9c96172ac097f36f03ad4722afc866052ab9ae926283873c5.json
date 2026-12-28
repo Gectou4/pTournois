@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE entries e SET seed = n.seed, updated_at = now() FROM unnest($2::uuid[]) WITH ORDINALITY AS n (id, seed)\n         WHERE e.id = n.id AND e.tournament_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "dc37f2e2e35004c9c96172ac097f36f03ad4722afc866052ab9ae926283873c5"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO ladder_ratings (stage_id, entry_id, initial_rating, rating) VALUES ($1, $2, $3, $3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "fec00ecffd17a4eeabee8be4bfe51116d216e94b7eceaeaaea1b10714c6697e9"
+}

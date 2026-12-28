@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stage_standings (stage_id, group_id, entry_id, rank, placement_from, placement_to, stats)\n           SELECT $1, g.id, n.entry, n.rank, n.\"from\", n.\"to\", n.stats\n           FROM jsonb_to_recordset($3) AS n (number int, entry uuid, rank int, \"from\" int, \"to\" int, stats jsonb)\n           LEFT JOIN stage_groups g ON g.stage_id = $1 AND g.kind = $2 AND g.number = n.number",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "1d438c81c202896ed083107af4d080bbcb581430de159b767a9a01833eead279"
+}

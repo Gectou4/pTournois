@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE challenges SET proposed_for = $2, awaiting_entry_id = $3, expires_at = now() + make_interval(hours => $4::int) WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Timestamptz",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e87f6266016279300e2557a6500eb016518703b66ed182d8c0c1c5367c85a7a7"
+}

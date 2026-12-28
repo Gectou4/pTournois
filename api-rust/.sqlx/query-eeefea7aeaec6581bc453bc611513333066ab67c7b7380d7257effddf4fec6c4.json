@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO login_failures (ip, identifier) VALUES ($1, lower($2))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Inet",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "eeefea7aeaec6581bc453bc611513333066ab67c7b7380d7257effddf4fec6c4"
+}

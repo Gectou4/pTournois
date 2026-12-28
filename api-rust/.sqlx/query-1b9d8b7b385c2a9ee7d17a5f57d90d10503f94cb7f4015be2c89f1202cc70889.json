@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT seed AS \"seed!\", id AS \"id: EntryId\", display_name FROM entries WHERE tournament_id = $1 AND seed IS NOT NULL ORDER BY seed",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seed!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "seed"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id: EntryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "display_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "1b9d8b7b385c2a9ee7d17a5f57d90d10503f94cb7f4015be2c89f1202cc70889"
+}

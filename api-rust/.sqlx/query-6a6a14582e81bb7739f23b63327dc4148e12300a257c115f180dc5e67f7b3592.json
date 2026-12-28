@@ -1,0 +1,131 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id AS \"id: _\", s.tournament_id AS \"tournament_id: _\", s.position, s.name, s.type AS \"stage_type: _\", s.config,\n                      s.qualification, s.state AS \"state: _\", s.version,\n                      (SELECT count(*) FROM stage_entries e WHERE e.stage_id = s.id) AS \"entry_count!\"\n               FROM stages s WHERE s.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tournament_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "tournament_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "position",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "position"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "stage_type: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "type"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "config",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "config"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "qualification",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "qualification"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "state: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "entry_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "6a6a14582e81bb7739f23b63327dc4148e12300a257c115f180dc5e67f7b3592"
+}

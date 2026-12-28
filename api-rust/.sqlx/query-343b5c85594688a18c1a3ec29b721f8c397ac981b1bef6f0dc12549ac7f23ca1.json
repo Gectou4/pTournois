@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stage_entries s SET status = CASE WHEN EXISTS (SELECT 1 FROM stage_entries n WHERE n.stage_id = $2 AND n.entry_id = s.entry_id)\n             THEN 'advanced' ELSE 'eliminated' END\n         WHERE s.stage_id = $1 AND s.status <> 'withdrawn'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "343b5c85594688a18c1a3ec29b721f8c397ac981b1bef6f0dc12549ac7f23ca1"
+}

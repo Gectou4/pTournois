@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO matches (id, stage_id, group_id, key, round, position, best_of, state, scheduled_at)\n         SELECT $1, $2, g.id, $3, 1, $4, $5, 'ready', $6 FROM stage_groups g WHERE g.stage_id = $2 AND g.kind = 'ladder'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Int4",
+        "Int4",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "cafcd278a2c7875504a53cee55d89aae93f0ccda6c13c156bb4fd18e8437d228"
+}

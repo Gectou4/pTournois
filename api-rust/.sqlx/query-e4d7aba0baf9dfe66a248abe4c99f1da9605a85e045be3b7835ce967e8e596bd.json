@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id: OptionId\" FROM game_options WHERE game_id = $1 AND kind = $2 AND id = ANY ($3)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: OptionId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "game_options",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "e4d7aba0baf9dfe66a248abe4c99f1da9605a85e045be3b7835ce967e8e596bd"
+}

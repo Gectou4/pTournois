@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stage_entries (stage_id, entry_id, tournament_id, seed, status)\n         SELECT $1, n.id, $2, n.seed, CASE WHEN n.seed <= $4 THEN 'active' ELSE 'withdrawn' END\n         FROM unnest($3::uuid[]) WITH ORDINALITY AS n (id, seed)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "Int8"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "a71256f2888411b6281c5e7f3ffffa5c0fa256a02e3e27b8dd02cd1d6cf92fd3"
+}

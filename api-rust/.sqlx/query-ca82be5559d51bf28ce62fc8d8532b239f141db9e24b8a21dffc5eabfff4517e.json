@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO accounts (id, email, password_hash, password_algo, locale, last_login_at) VALUES ($1, $2, $3, 'argon2id', $4, now())",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ca82be5559d51bf28ce62fc8d8532b239f141db9e24b8a21dffc5eabfff4517e"
+}

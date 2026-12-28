@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO match_slots (match_id, stage_id, number, source_type, entry_id)\n         SELECT $1, $2, n.number, 'entry', n.id FROM unnest($3::uuid[]) WITH ORDINALITY AS n (id, number)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7068ad537917df8912b66b5121c6cf331bade15d43aa47b68e943b3640cc73d4"
+}

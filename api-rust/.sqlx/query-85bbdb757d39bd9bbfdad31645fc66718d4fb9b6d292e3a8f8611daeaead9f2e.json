@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE entries e SET state = 'active', updated_at = now(),\n                display_name = COALESCE((SELECT handle FROM players WHERE id = e.player_id), (SELECT name FROM teams WHERE id = e.team_id), e.display_name)\n         WHERE e.tournament_id = $1 AND e.state IN ('accepted', 'checked_in')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "85bbdb757d39bd9bbfdad31645fc66718d4fb9b6d292e3a8f8611daeaead9f2e"
+}

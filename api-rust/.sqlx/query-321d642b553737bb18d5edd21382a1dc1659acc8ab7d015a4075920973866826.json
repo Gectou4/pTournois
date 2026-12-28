@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM game_options i WHERE i.id = ANY ($1) AND NOT (\n             EXISTS (SELECT 1 FROM game_results WHERE option_id = i.id)\n             OR EXISTS (SELECT 1 FROM score_reports WHERE games @> jsonb_build_array(jsonb_build_object('option_ids', jsonb_build_array(i.id)))))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "321d642b553737bb18d5edd21382a1dc1659acc8ab7d015a4075920973866826"
+}

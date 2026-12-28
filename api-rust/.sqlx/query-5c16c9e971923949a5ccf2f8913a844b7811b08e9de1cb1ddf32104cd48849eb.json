@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.seed, e.id AS \"id: EntryId\", e.display_name FROM stage_entries s JOIN entries e ON e.id = s.entry_id\n           JOIN stages x ON x.id = s.stage_id\n           WHERE s.stage_id = $1 AND (s.status <> 'withdrawn' OR x.state <> 'pending') ORDER BY s.seed",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "seed",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stage_entries",
+            "name": "seed"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "id: EntryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "display_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "5c16c9e971923949a5ccf2f8913a844b7811b08e9de1cb1ddf32104cd48849eb"
+}

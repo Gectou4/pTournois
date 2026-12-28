@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id: EntryId\" FROM entries WHERE tournament_id = $1 AND state IN ('withdrawn', 'disqualified')",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: EntryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "36a0b6315568676cb5fc4c32f1372756e2f8811a8c40df623d755588a1079358"
+}

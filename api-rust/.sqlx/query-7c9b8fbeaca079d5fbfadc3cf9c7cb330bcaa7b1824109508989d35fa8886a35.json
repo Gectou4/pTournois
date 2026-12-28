@@ -1,0 +1,152 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id AS \"id: _\", e.tournament_id AS \"tournament_id: _\", e.kind AS \"kind: _\", e.player_id AS \"player_id: _\",\n                      e.team_id AS \"team_id: _\", e.display_name, e.state AS \"state: _\", e.state_reason, e.seed, e.final_rank,\n                      e.created_at AS \"created_at: _\"\n               FROM entries e WHERE e.tournament_id = $1 AND ($2::text IS NULL OR e.state = $2)\n           AND ($3::timestamptz IS NULL OR (e.created_at, e.id) > ($3, $4::uuid))\n         ORDER BY e.created_at, e.id LIMIT $5",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "tournament_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "tournament_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "kind: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "kind"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "player_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "player_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "team_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "team_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "state: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "state_reason",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "state_reason"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "seed",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "seed"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "final_rank",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "final_rank"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "created_at: _",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      true,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "7c9b8fbeaca079d5fbfadc3cf9c7cb330bcaa7b1824109508989d35fa8886a35"
+}

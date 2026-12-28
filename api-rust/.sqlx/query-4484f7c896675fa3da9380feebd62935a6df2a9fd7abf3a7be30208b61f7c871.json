@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE matches SET state = $2, outcome = NULL, started_at = NULL, completed_at = NULL, version = version + 1, updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "4484f7c896675fa3da9380feebd62935a6df2a9fd7abf3a7be30208b61f7c871"
+}

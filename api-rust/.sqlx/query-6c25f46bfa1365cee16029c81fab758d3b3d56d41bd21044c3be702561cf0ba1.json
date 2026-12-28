@@ -1,0 +1,177 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT c.id AS \"id: _\", c.stage_id AS \"stage_id: _\", c.challenger_entry_id AS \"challenger_id: _\", a.display_name AS challenger_name,\n                      c.challenged_entry_id AS \"challenged_id: _\", b.display_name AS challenged_name, c.awaiting_entry_id AS \"awaiting_entry_id: _\",\n                      c.state AS \"state: _\", c.proposed_for AS \"proposed_for: _\", c.message, c.expires_at AS \"expires_at: _\",\n                      c.match_id AS \"match_id: _\", c.created_at AS \"created_at: _\"\n               FROM challenges c JOIN entries a ON a.id = c.challenger_entry_id JOIN entries b ON b.id = c.challenged_entry_id WHERE c.stage_id = $1 AND ($2::text IS NULL OR c.state = $2)\n           AND ($3::uuid IS NULL OR $3 IN (c.challenger_entry_id, c.challenged_entry_id))\n           AND ($4::timestamptz IS NULL OR (c.created_at, c.id) < ($4, $5::uuid))\n         ORDER BY c.created_at DESC, c.id DESC LIMIT $6",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "stage_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "stage_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "challenger_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "challenger_entry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "challenger_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "challenged_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "challenged_entry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "challenged_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "awaiting_entry_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "awaiting_entry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "state: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "proposed_for: _",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "proposed_for"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "message",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "message"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "expires_at: _",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "expires_at"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "match_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "match_id"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "created_at: _",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "challenges",
+            "name": "created_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Timestamptz",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "6c25f46bfa1365cee16029c81fab758d3b3d56d41bd21044c3be702561cf0ba1"
+}

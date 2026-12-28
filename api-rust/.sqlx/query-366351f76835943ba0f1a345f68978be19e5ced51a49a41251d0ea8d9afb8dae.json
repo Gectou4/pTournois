@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH absent AS (UPDATE entries SET state = 'withdrawn', state_reason = 'Absent au pointage', seed = NULL, updated_at = now()\n                             WHERE tournament_id = $1 AND state = 'accepted' RETURNING id)\n             UPDATE entry_members SET active = false WHERE entry_id IN (SELECT id FROM absent)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "366351f76835943ba0f1a345f68978be19e5ced51a49a41251d0ea8d9afb8dae"
+}

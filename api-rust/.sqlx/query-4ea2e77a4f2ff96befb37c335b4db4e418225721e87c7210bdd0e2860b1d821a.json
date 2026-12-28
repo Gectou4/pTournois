@@ -1,0 +1,167 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id AS \"id: _\", t.slug, t.name, t.game_id AS \"game_id: _\", g.name AS game_name, g.abbreviation AS game_abbreviation,\n                      t.participation AS \"participation: _\", t.state AS \"state: _\", t.capacity, t.starts_at AS \"starts_at: _\", t.version,\n                      t.created_at AS \"created_at: _\",\n                      (SELECT count(*) FROM entries e WHERE e.tournament_id = t.id\n                       AND e.state IN ('accepted', 'checked_in', 'active', 'eliminated', 'finished')) AS \"entry_count!\"\n               FROM tournaments t JOIN games g ON g.id = t.game_id WHERE t.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "slug",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "slug"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "game_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "game_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "game_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "game_abbreviation",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "games",
+            "name": "abbreviation"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "participation: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "participation"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "state: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "state"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "capacity",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "capacity"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "starts_at: _",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "starts_at"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "version",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "version"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "created_at: _",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "entry_count!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "4ea2e77a4f2ff96befb37c335b4db4e418225721e87c7210bdd0e2860b1d821a"
+}

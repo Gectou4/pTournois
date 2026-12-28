@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE entries SET state = 'finished', updated_at = now() WHERE tournament_id = $1 AND state = 'active'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "03891a48efd53c2e5b885cd509621d095c8b33cf93733c2fc8408814f2230493"
+}

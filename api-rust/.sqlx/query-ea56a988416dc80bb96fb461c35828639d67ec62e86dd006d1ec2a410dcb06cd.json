@@ -1,0 +1,37 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id AS \"id: EntryId\", e.state = 'withdrawn' AND NOT EXISTS (SELECT 1 FROM stage_entries s WHERE s.entry_id = e.id) AS \"reusable!\"\n           FROM entries e WHERE e.tournament_id = $1 AND (e.player_id = $2 OR e.team_id = $3)",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: EntryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "reusable!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      null
+    ]
+  },
+  "hash": "ea56a988416dc80bb96fb461c35828639d67ec62e86dd006d1ec2a410dcb06cd"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stage_entries SET group_id = $1 WHERE stage_id = $2 AND entry_id = ANY ($3)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b9e7a30ec4b556a9926826199736ec7d317c6658241059d5a3b8b7f3a5116724"
+}

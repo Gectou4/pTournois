@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO entry_members (entry_id, tournament_id, player_id, role)\n         SELECT $1, $2, n.player, n.role FROM unnest($3::uuid[], $4::text[]) AS n (player, role)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "UuidArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "364abc0f8dc3a831695146fcf9acbec3a681be3403fd465b3701205e1b9783ab"
+}

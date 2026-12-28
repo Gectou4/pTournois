@@ -1,0 +1,6 @@
+*
+!api-rust
+!contract
+api-rust/target
+**/.env*
+**/__pycache__

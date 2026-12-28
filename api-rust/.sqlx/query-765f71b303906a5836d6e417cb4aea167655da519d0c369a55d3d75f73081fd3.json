@@ -1,0 +1,105 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT t.id AS \"id!: _\", t.name AS \"name!\", t.tag AS \"tag!\", t.country, t.owner_player_id AS \"owner_id: _\", p.handle AS \"owner_handle?\",\n                      t.archived_at IS NOT NULL AS \"archived!\", lower(t.name) AS \"sort!\"\n               FROM teams t LEFT JOIN players p ON p.id = t.owner_player_id WHERE t.archived_at IS NULL AND ($1::text IS NULL OR t.name ILIKE $1)\n           AND ($2::text IS NULL OR (lower(t.name), t.id) > ($2, $3::uuid))\n         ORDER BY lower(t.name), t.id LIMIT $4",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "tag!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "tag"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "country",
+        "type_info": "Bpchar",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "country"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "owner_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "owner_player_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "owner_handle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "handle"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 7,
+        "name": "sort!",
+        "type_info": "Text",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        "Text",
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      null,
+      null
+    ]
+  },
+  "hash": "765f71b303906a5836d6e417cb4aea167655da519d0c369a55d3d75f73081fd3"
+}

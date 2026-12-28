@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO tournament_staff (tournament_id, account_id, role) VALUES ($1, $2, $3)\n         ON CONFLICT (tournament_id, account_id) DO UPDATE SET role = excluded.role",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "632c1c90bf885db812d87f0fce754951ea84cbb9760bbc1becb2556fce333f7d"
+}

@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE matches SET completed_at = CASE WHEN state = 'completed' THEN completed_at ELSE COALESCE($3::timestamptz, now()) END,\n                state = 'completed', outcome = $2, version = version + 1, updated_at = now(),\n                validation_no = COALESCE(validation_no, (SELECT COALESCE(max(o.validation_no), 0) + 1 FROM matches o WHERE o.stage_id = matches.stage_id))\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "31374935274c1792590a73e4ff630cc17d6aa38f6716a272eb5e77d7f61b1ac7"
+}

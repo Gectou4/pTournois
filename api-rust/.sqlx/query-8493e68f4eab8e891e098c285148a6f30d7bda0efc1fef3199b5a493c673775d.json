@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE match_slots SET score = NULL, result = NULL, forfeited = false, auto_forfeit = false WHERE match_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8493e68f4eab8e891e098c285148a6f30d7bda0efc1fef3199b5a493c673775d"
+}
