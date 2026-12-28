@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE entries e SET final_rank = n.rank, updated_at = now() FROM unnest($1::uuid[], $2::int[]) AS n (id, rank) WHERE e.id = n.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray",
+        "Int4Array"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "42cf60117a36cf438f445de6721b580a6bc164d76b28000fbf6c2b942d9256cc"
+}

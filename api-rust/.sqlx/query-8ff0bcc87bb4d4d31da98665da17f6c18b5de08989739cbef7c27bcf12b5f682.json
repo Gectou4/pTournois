@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO entries (id, tournament_id, kind, player_id, team_id, display_name, state) VALUES ($1, $2, $3, $4, $5, $6, $7)\n         ON CONFLICT (id) DO UPDATE SET display_name = excluded.display_name, state = excluded.state, state_reason = NULL, seed = NULL,\n             checked_in_at = NULL, created_at = now(), updated_at = now()",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8ff0bcc87bb4d4d31da98665da17f6c18b5de08989739cbef7c27bcf12b5f682"
+}

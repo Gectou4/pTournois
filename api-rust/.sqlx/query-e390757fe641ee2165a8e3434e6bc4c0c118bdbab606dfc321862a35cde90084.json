@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE team_members SET role = COALESCE($2, role), active = COALESCE($3, active) WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e390757fe641ee2165a8e3434e6bc4c0c118bdbab606dfc321862a35cde90084"
+}

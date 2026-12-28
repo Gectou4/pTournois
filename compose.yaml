@@ -3,9 +3,9 @@
 #
 #   legacy : phpTournois sous PHP 8.5, http://localhost:8090
 #   php    : API PHP et sa base, http://localhost:8091/v1
+#   rust   : API Rust et sa base, http://localhost:8092/v1
 #
 # Chaque phase ajoute ses services :
-#   phase 4 : api-rust  -> profil rust,   port 8092
 #   phase 4 : api-go    -> profil go,     port 8093
 #   phase 5 : front     -> profil front,  port 8094
 name: ptournois
@@ -111,6 +111,30 @@ services:
         condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+      start_interval: 1s
+
+  api-rust:
+    build:
+      context: .
+      dockerfile: api-rust/Dockerfile
+      target: app
+    profiles: [rust]
+    environment:
+      DATABASE_URL: "postgresql://${API_DB_USER:-ptournois}:${API_DB_PASSWORD:-ptournois}@api-db:5432/${API_DB_NAME:-ptournois}"
+      ALLOWED_ORIGINS: ${API_ALLOWED_ORIGINS:-http://localhost:8094}
+      LOGIN_MAX_PER_IDENTIFIER: ${API_LOGIN_MAX_PER_IDENTIFIER:-10}
+      LOGIN_MAX_PER_IP: ${API_LOGIN_MAX_PER_IP:-100}
+    ports:
+      - "127.0.0.1:${API_RUST_PORT:-8092}:8080"
+    depends_on:
+      api-db-migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "ptournois", "healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 6

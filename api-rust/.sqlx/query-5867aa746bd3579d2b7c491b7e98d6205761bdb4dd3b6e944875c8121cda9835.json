@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stage_entries s SET status = 'withdrawn' FROM entries e\n         WHERE s.stage_id = $1 AND e.id = s.entry_id AND e.state IN ('withdrawn', 'disqualified')",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "5867aa746bd3579d2b7c491b7e98d6205761bdb4dd3b6e944875c8121cda9835"
+}

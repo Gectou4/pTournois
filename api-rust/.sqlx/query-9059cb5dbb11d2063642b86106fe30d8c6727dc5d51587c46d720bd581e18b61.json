@@ -1,0 +1,172 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT p.match_id AS \"match_id!: MatchId\", p.number AS \"number!\", p.source_type AS \"source_type!: SourceType\", p.source_seed,\n                  p.source_match_id AS \"source_match_id: MatchId\", f.key AS \"source_match_key?\", p.entry_id AS \"entry_id: EntryId\",\n                  e.display_name AS \"display_name?\", p.score, p.result AS \"result: SlotResult\", p.rank, p.forfeited AS \"forfeited!\", p.auto_forfeit AS \"auto_forfeit!\"\n           FROM match_slots p LEFT JOIN matches f ON f.id = p.source_match_id LEFT JOIN entries e ON e.id = p.entry_id\n           WHERE p.match_id = ANY ($1) ORDER BY p.match_id, p.number",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "match_id!: MatchId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "match_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "number!",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "source_type!: SourceType",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "source_type"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "source_seed",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "source_seed"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "source_match_id: MatchId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "source_match_id"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "source_match_key?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "matches",
+            "name": "key"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "entry_id: EntryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "entry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "display_name?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "display_name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "score",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "score"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "result: SlotResult",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "result"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "rank",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "rank"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "forfeited!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "forfeited"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "auto_forfeit!",
+        "type_info": "Bool",
+        "origin": {
+          "Table": {
+            "table": "match_slots",
+            "name": "auto_forfeit"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      true,
+      false,
+      true,
+      true,
+      true,
+      false,
+      false
+    ]
+  },
+  "hash": "9059cb5dbb11d2063642b86106fe30d8c6727dc5d51587c46d720bd581e18b61"
+}

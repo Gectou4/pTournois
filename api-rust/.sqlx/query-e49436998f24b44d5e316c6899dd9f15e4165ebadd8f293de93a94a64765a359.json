@@ -1,0 +1,19 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE presets SET game_id = $2, name = $3, participation = $4, ruleset = $5, stages = $6, updated_at = now() WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Text",
+        "Text",
+        "Jsonb",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e49436998f24b44d5e316c6899dd9f15e4165ebadd8f293de93a94a64765a359"
+}

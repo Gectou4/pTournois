@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO players (id, handle, country, game_accounts) VALUES ($1, $2, $3, $4)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bpchar",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "2048162ef574a1ef2cd78a683562d1e6ffa93213f275304645c8d6c5c8402e84"
+}

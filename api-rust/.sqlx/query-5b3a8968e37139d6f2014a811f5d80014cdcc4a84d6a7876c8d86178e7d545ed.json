@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM match_corrections WHERE match_id = ANY ($1)) AS \"corrected!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "corrected!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "5b3a8968e37139d6f2014a811f5d80014cdcc4a84d6a7876c8d86178e7d545ed"
+}

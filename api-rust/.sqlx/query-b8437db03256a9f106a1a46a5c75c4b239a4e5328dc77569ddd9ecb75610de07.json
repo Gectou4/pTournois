@@ -1,0 +1,20 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO challenges (id, stage_id, challenger_entry_id, challenged_entry_id, awaiting_entry_id, proposed_for, message, expires_at)\n         VALUES ($1, $2, $3, $4, $4, $5, $6, now() + make_interval(hours => $7::int))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Timestamptz",
+        "Text",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "b8437db03256a9f106a1a46a5c75c4b239a4e5328dc77569ddd9ecb75610de07"
+}

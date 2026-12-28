@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO match_games (match_id, number, map_id) SELECT $1, n.number, n.map FROM unnest($2::uuid[]) WITH ORDINALITY AS n (map, number)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "0566a57a171366a1b7350ad4856e2f13f149a7c9396079ac3af892109fc40257"
+}

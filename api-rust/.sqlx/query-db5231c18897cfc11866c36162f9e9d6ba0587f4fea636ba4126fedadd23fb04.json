@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stage_groups (id, stage_id, kind, number) VALUES ($1, $2, 'ladder', 1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "db5231c18897cfc11866c36162f9e9d6ba0587f4fea636ba4126fedadd23fb04"
+}

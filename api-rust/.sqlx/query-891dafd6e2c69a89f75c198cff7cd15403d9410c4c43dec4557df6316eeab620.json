@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE match_slots p SET score = n.score, result = n.result, forfeited = n.forfeited, auto_forfeit = n.forfeited AND $3\n         FROM jsonb_to_recordset($2) AS n (number int, score int, result text, forfeited boolean) WHERE p.match_id = $1 AND p.number = n.number",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb",
+        "Bool"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "891dafd6e2c69a89f75c198cff7cd15403d9410c4c43dec4557df6316eeab620"
+}

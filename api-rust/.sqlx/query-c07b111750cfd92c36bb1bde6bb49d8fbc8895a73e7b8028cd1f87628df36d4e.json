@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tournament_staff SET role = 'organizer' WHERE tournament_id = $1 AND role = 'owner'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c07b111750cfd92c36bb1bde6bb49d8fbc8895a73e7b8028cd1f87628df36d4e"
+}

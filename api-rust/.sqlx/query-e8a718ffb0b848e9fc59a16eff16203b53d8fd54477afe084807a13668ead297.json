@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE entries e SET state = 'active', updated_at = now() FROM stage_entries s\n             WHERE s.stage_id = $1 AND s.entry_id = e.id AND s.status = 'eliminated' AND e.state = 'eliminated'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e8a718ffb0b848e9fc59a16eff16203b53d8fd54477afe084807a13668ead297"
+}

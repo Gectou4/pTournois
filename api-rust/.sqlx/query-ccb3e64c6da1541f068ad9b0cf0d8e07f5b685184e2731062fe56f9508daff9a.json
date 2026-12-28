@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT id AS \"id: _\", game_id AS \"game_id: _\", name, participation AS \"participation: _\", ruleset, stages AS \"stages: _\"\n               FROM presets WHERE $1::uuid IS NULL OR game_id IS NULL OR game_id = $1 ORDER BY lower(name), id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "presets",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "game_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "presets",
+            "name": "game_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "presets",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "participation: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "presets",
+            "name": "participation"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "ruleset",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "presets",
+            "name": "ruleset"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "stages: _",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "presets",
+            "name": "stages"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      true,
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "ccb3e64c6da1541f068ad9b0cf0d8e07f5b685184e2731062fe56f9508daff9a"
+}

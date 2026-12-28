@@ -1,0 +1,30 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT e.id FROM entries e JOIN stage_entries s ON s.entry_id = e.id WHERE (e.player_id = $1\n                       OR EXISTS (SELECT 1 FROM teams t WHERE t.id = e.team_id AND t.archived_at IS NULL AND (t.owner_player_id = $1\n                                  OR EXISTS (SELECT 1 FROM team_members c WHERE c.team_id = t.id AND c.player_id = $1 AND c.role = 'captain' AND c.active)))\n                       OR (e.kind = 'coop' AND EXISTS (SELECT 1 FROM entry_members m WHERE m.entry_id = e.id AND m.player_id = $1))) AND s.stage_id = $2 AND s.status = 'active' AND e.id <> $3 ORDER BY e.created_at, e.id LIMIT 1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "4c315466dad5e92b11eb0f6f9cc59158c061d562eab14333a1b21e4d35b0a8e4"
+}

@@ -1,0 +1,64 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.entry_id AS \"entry: EntryId\", s.status AS \"status: EntryStatus\", r.initial_rating, r.joined_at AS \"joined_at: Timestamp\"\n               FROM stage_entries s JOIN ladder_ratings r USING (stage_id, entry_id) WHERE s.stage_id = $1 ORDER BY s.seed",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "entry: EntryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stage_entries",
+            "name": "entry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status: EntryStatus",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stage_entries",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "initial_rating",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "ladder_ratings",
+            "name": "initial_rating"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "joined_at: Timestamp",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "ladder_ratings",
+            "name": "joined_at"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8b8fc55992a2a2fd35cbc7a8a7ebee3a2859b07a214fad14d06b392cc037a3f4"
+}

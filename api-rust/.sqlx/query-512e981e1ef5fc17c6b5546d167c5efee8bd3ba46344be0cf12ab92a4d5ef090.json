@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE ladder_ratings r SET rating = n.rating, wins = n.wins, draws = n.draws, losses = n.losses, last_played_at = n.last\n         FROM (SELECT entry, rating, wins, draws, losses, 'epoch'::timestamptz + last_micros * interval '1 microsecond' AS last\n               FROM jsonb_to_recordset($2) AS j (entry uuid, rating int, wins int, draws int, losses int, last_micros bigint)) n\n         WHERE r.stage_id = $1 AND r.entry_id = n.entry\n           AND (r.rating, r.wins, r.draws, r.losses, r.last_played_at) IS DISTINCT FROM (n.rating, n.wins, n.draws, n.losses, n.last)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "512e981e1ef5fc17c6b5546d167c5efee8bd3ba46344be0cf12ab92a4d5ef090"
+}

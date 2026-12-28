@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO matches (id, stage_id, group_id, key, round, position, best_of, state, outcome, completed_at)\n         SELECT n.id, $1, n.group_id, n.key, n.round, n.position, n.best_of, n.state, n.outcome,\n                CASE WHEN n.state = 'completed' THEN COALESCE($3::timestamptz, now()) END\n         FROM jsonb_to_recordset($2) AS n (id uuid, group_id uuid, key text, round int, position int, best_of int, state text, outcome text)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "92917a5f6de3792c11ddabfaed1ba655309850d9e0023568ae560c7e59eac63c"
+}

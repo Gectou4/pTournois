@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.tournament_id FROM challenges c JOIN stages s ON s.id = c.stage_id WHERE c.id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "tournament_id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stages",
+            "name": "tournament_id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "00a639093605a04dbeb5705e1f5e9c0b137dd71656e3a9c42d2e095df1d0a5b5"
+}

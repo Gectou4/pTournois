@@ -1,0 +1,28 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT ruleset FROM tournaments WHERE id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "ruleset",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "tournaments",
+            "name": "ruleset"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false
+    ]
+  },
+  "hash": "21184dd928534459eef015e39c26863d24fa10187c296eb13db858fd2dd541ae"
+}

@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stages SET state = 'running', version = version + 1, updated_at = now() WHERE id = $1 AND state = 'ready'",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "ce1ccc70924ae6bab00134dfb0ff1d68cf76db1ede64583997fdfbe427fcb5a0"
+}

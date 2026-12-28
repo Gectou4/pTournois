@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE match_slots p SET source_type = n.source_type, source_seed = n.source_seed, source_match_id = n.source_match_id,\n                entry_id = n.entry_id, score = n.score, result = n.result, rank = n.rank, forfeited = n.forfeited, auto_forfeit = n.auto_forfeit\n         FROM jsonb_to_recordset($1) AS n (match_id uuid, number int, source_type text, source_seed int, source_match_id uuid, entry_id uuid,\n                                           score int, result text, rank int, forfeited boolean, auto_forfeit boolean)\n         WHERE p.match_id = n.match_id AND p.number = n.number",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "e2e8fa9c4e261e974e2e46e665a56f9eaa82cb4e67e567e38e5fdd6f040d7e7a"
+}

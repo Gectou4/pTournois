@@ -1,0 +1,41 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT player_id AS \"player: PlayerId\", role AS \"role: TeamRole\" FROM team_members\n           WHERE team_id = $1 AND active AND (game_id IS NULL OR game_id = $2) ORDER BY game_id NULLS FIRST, joined_at, id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "player: PlayerId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "team_members",
+            "name": "player_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "role: TeamRole",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "team_members",
+            "name": "role"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false
+    ]
+  },
+  "hash": "b77cd4b6a5e2fcee337fc1b5d852fc6cd249e48bd3b7d964c044ccda52a13b71"
+}

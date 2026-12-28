@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT (EXISTS (\n                SELECT 1 FROM tournaments t JOIN stages s ON s.tournament_id = t.id JOIN matches m ON m.stage_id = s.id\n                JOIN score_reports r ON r.match_id = m.id\n                WHERE t.id = $1 AND t.state = 'in_progress' AND s.state = 'running' AND m.state = 'reported'\n                  AND COALESCE(t.ruleset->>'confirmation', 'opponent') = 'opponent'\n                  AND r.created_at + make_interval(mins => (t.ruleset->>'auto_confirm_after')::int) <= now())\n            OR EXISTS (\n                SELECT 1 FROM challenges c JOIN stages s ON s.id = c.stage_id\n                WHERE s.tournament_id = $1 AND c.state = 'proposed' AND c.expires_at <= now())) AS \"due!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "due!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "532d4c7054c49cd20888a79b10bc7bf979d0d195eb476449beb147e8559484fd"
+}

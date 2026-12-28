@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM game_maps i WHERE i.id = ANY ($1) AND NOT (\n             EXISTS (SELECT 1 FROM match_games WHERE map_id = i.id) OR EXISTS (SELECT 1 FROM match_vetoes WHERE map_id = i.id)\n             OR EXISTS (SELECT 1 FROM score_reports WHERE games @> jsonb_build_array(jsonb_build_object('map_id', i.id)))\n             OR EXISTS (SELECT 1 FROM tournaments WHERE ruleset->'map_pool' @> to_jsonb(i.id))\n             OR EXISTS (SELECT 1 FROM presets WHERE ruleset->'map_pool' @> to_jsonb(i.id)))",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "UuidArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7f370c12a75bfb1f15e3bc5c1756d34e7d88147a68cbecca2012208d467476cc"
+}

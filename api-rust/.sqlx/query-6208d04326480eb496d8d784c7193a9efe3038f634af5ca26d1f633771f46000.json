@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE tournaments SET state = $2, cancel_reason = CASE WHEN $2 = 'cancelled' THEN $3 END,\n                started_at = CASE WHEN $2 = 'in_progress' THEN now() ELSE started_at END,\n                completed_at = CASE WHEN $2 = 'completed' THEN now() ELSE completed_at END, version = version + 1, updated_at = now()\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6208d04326480eb496d8d784c7193a9efe3038f634af5ca26d1f633771f46000"
+}

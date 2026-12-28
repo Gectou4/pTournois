@@ -1,0 +1,17 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE players SET handle = $2, country = $3, game_accounts = $4, updated_at = now() WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text",
+        "Bpchar",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "be4d445b80e38f80a8def80ed8f51ca63b631df11171d98597388b2458989638"
+}

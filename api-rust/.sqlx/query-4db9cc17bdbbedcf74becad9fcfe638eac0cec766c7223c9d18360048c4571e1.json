@@ -1,0 +1,71 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.id AS \"id!\", s.last_seen_at < now() - interval '5 min' AS \"stale!\", a.id AS \"account_id!\",\n                  a.global_role AS \"role: GlobalRole\", p.id AS \"player_id?\"\n           FROM sessions s JOIN accounts a ON a.id = s.account_id LEFT JOIN players p ON p.account_id = a.id\n           WHERE s.token_hash = $1 AND s.expires_at > now() AND a.status = 'active'",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "sessions",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "stale!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "account_id!",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "role: GlobalRole",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "accounts",
+            "name": "global_role"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "player_id?",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "id"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Bytea"
+      ]
+    },
+    "nullable": [
+      false,
+      null,
+      false,
+      true,
+      true
+    ]
+  },
+  "hash": "4db9cc17bdbbedcf74becad9fcfe638eac0cec766c7223c9d18360048c4571e1"
+}

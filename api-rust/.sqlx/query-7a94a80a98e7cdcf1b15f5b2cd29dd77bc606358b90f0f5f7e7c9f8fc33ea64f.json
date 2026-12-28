@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE matches m SET state = n.state, outcome = n.outcome, version = m.version + 1, updated_at = now(),\n                completed_at = CASE WHEN n.state <> 'completed' THEN NULL WHEN m.state = 'completed' THEN m.completed_at\n                                    ELSE COALESCE($2::timestamptz, now()) END,\n                started_at = CASE WHEN n.replayed THEN NULL ELSE m.started_at END\n         FROM jsonb_to_recordset($1) AS n (id uuid, state text, outcome text, replayed boolean) WHERE m.id = n.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Jsonb",
+        "Timestamptz"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "7a94a80a98e7cdcf1b15f5b2cd29dd77bc606358b90f0f5f7e7c9f8fc33ea64f"
+}

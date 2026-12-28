@@ -1,0 +1,47 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH shared AS (\n               SELECT m.state, m.completed_at FROM matches m JOIN match_slots x ON x.match_id = m.id AND x.entry_id = $2\n               JOIN match_slots y ON y.match_id = m.id AND y.entry_id = $3 WHERE m.stage_id = $1\n           ), open AS (\n               SELECT challenger_entry_id AS c, challenged_entry_id AS d FROM challenges WHERE stage_id = $1 AND state = 'proposed'\n           )\n           SELECT EXISTS (SELECT 1 FROM open WHERE (c, d) IN (($2, $3), ($3, $2)))\n                  OR EXISTS (SELECT 1 FROM shared WHERE state NOT IN ('completed', 'cancelled')) AS \"is_open!\",\n                  GREATEST((SELECT count(*) FROM open WHERE $2 IN (c, d)), (SELECT count(*) FROM open WHERE $3 IN (c, d))) AS \"open!\",\n                  (SELECT abs(p.rating - q.rating) FROM ladder_ratings p, ladder_ratings q\n                   WHERE p.stage_id = $1 AND q.stage_id = $1 AND p.entry_id = $2 AND q.entry_id = $3) AS gap,\n                  EXISTS (SELECT 1 FROM shared WHERE state = 'completed' AND completed_at > now() - make_interval(hours => $4::int)) AS \"too_soon!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "is_open!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "open!",
+        "type_info": "Int8",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "gap",
+        "type_info": "Int4",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 3,
+        "name": "too_soon!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "7318c159feeef808f1036aaf356082bfdfb38961666ba929b7bde00379b74105"
+}

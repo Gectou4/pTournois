@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE accounts SET last_login_at = now(), password_hash = COALESCE($2, password_hash),\n                password_algo = CASE WHEN $2::text IS NULL THEN password_algo ELSE 'argon2id' END\n         WHERE id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "41f1d585982a98a5118812e4a9d8120dea3236723b0606eefd40c3b2f570e58b"
+}

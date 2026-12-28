@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE stage_entries e SET status = n.status FROM unnest($2::uuid[], $3::text[]) AS n (id, status)\n                 WHERE e.stage_id = $1 AND e.entry_id = n.id",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "UuidArray",
+        "TextArray"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "f813757b127ec8fac79d048bb0393d045d27cba55d5bc048ad1d86cbb8ce57fa"
+}

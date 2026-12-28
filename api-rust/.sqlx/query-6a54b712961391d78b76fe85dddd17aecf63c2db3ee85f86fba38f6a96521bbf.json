@@ -1,0 +1,88 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT g.number, t.rank, t.entry_id AS \"entry: EntryId\", t.placement_from, t.placement_to, t.stats\n           FROM stage_standings t JOIN stage_groups g ON g.id = t.group_id WHERE t.stage_id = $1 ORDER BY g.number, t.rank",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "number",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stage_groups",
+            "name": "number"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "rank",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stage_standings",
+            "name": "rank"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "entry: EntryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stage_standings",
+            "name": "entry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "placement_from",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stage_standings",
+            "name": "placement_from"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "placement_to",
+        "type_info": "Int4",
+        "origin": {
+          "Table": {
+            "table": "stage_standings",
+            "name": "placement_to"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "stats",
+        "type_info": "Jsonb",
+        "origin": {
+          "Table": {
+            "table": "stage_standings",
+            "name": "stats"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      true,
+      false
+    ]
+  },
+  "hash": "6a54b712961391d78b76fe85dddd17aecf63c2db3ee85f86fba38f6a96521bbf"
+}

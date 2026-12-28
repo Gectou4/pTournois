@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO game_results (match_id, game_number, slot, value, option_id)\n           SELECT $1, n.game, n.slot, n.value, n.option FROM jsonb_to_recordset($2) AS n (game int, slot int, value bigint, option uuid)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Jsonb"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "c9046364a755bd75c227b4ea5eba84e3161541ec225522f57ffb3d7470dac5d9"
+}

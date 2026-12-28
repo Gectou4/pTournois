@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO stage_entries (stage_id, entry_id, tournament_id, seed)\n         SELECT $1::uuid, $2::uuid, $3::uuid, COALESCE(max(seed), 0) + 1 FROM stage_entries WHERE stage_id = $1",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Uuid",
+        "Uuid"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "6f23cdf1a3b5dc0d96a27442ffb3e14863882e97800adedf0500aa3f68309eef"
+}

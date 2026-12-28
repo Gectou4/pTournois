@@ -1,0 +1,52 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT s.entry_id AS \"id: EntryId\", s.status AS \"status: EntryStatus\", e.display_name\n           FROM stage_entries s JOIN entries e ON e.id = s.entry_id WHERE s.stage_id = $1",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id: EntryId",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "stage_entries",
+            "name": "entry_id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "status: EntryStatus",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "stage_entries",
+            "name": "status"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "display_name",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "entries",
+            "name": "display_name"
+          }
+        }
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false
+    ]
+  },
+  "hash": "8820fb20b3eecebe06dcb1a37707b003018efd08b6daf11575c0b607ad03c201"
+}
