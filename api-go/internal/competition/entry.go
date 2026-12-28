@@ -393,7 +393,7 @@ func (l *Locked) MoveEntry(ctx context.Context, entry db.Entry, to string, reaso
 	}
 	change := db.SetEntryStateParams{ID: entry.ID, State: to, StateReason: reason}
 	switch to {
-	case "accepted":
+	case "accepted", "active":
 		full, err := l.full(ctx)
 		if err != nil {
 			return err
@@ -402,7 +402,7 @@ func (l *Locked) MoveEntry(ctx context.Context, entry db.Entry, to string, reaso
 			return problem.Transition("La capacité du tournoi est atteinte.")
 		}
 		if ladder != nil {
-			change.State = "active"
+			change.State = "active" // un ladder en cours n'attend pas de départ
 		}
 	case "checked_in":
 		if err := l.requireCheckIn(organizer); err != nil {

@@ -113,7 +113,10 @@ type Locked struct {
 // Change verrouille le tournoi, applique ses échéances, puis la modification.
 func (s *Service) Change(ctx context.Context, me *auth.Identity, id uuid.UUID, change func(*Locked) error) error {
 	return s.store.Atomic(ctx, func(q *db.Queries) error {
-		row, err := q.LockTournament(ctx, db.LockTournamentParams{ID: id, Me: auth.AccountID(me)})
+		if err := q.LockTournament(ctx, id); err != nil {
+			return err
+		}
+		row, err := q.ReadTournament(ctx, db.ReadTournamentParams{ID: id, Me: auth.AccountID(me)})
 		if err != nil {
 			return NotFound(err)
 		}

@@ -447,6 +447,16 @@ func (q *Queries) RestoreOption(ctx context.Context, arg RestoreOptionParams) er
 	return err
 }
 
+const shareGame = `-- name: ShareGame :exec
+SELECT 1 FROM games WHERE id = $1 FOR SHARE
+`
+
+// Empêche replaceGame de supprimer une carte ou un choix entre son contrôle et son enregistrement.
+func (q *Queries) ShareGame(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, shareGame, id)
+	return err
+}
+
 const updateGame = `-- name: UpdateGame :exec
 UPDATE games SET name = $2, abbreviation = $3, updated_at = now() WHERE id = $1
 `

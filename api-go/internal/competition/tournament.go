@@ -56,6 +56,9 @@ func (s *Service) Create(ctx context.Context, owner uuid.UUID, input TournamentI
 		if err != nil {
 			return err
 		}
+		if err := q.ShareGame(ctx, input.GameID); err != nil {
+			return err
+		}
 		if err := CheckRuleset(ctx, q, ruleset, *input.Participation, &input.GameID); err != nil {
 			return err
 		}
@@ -218,6 +221,9 @@ func (l *Locked) Update(ctx context.Context, patch TournamentPatch) error {
 		}
 		ruleset, err := ParseRuleset(row.Ruleset)
 		if err != nil {
+			return err
+		}
+		if err := l.Q.ShareGame(ctx, row.GameID); err != nil {
 			return err
 		}
 		if err := CheckRuleset(ctx, l.Q, ruleset, row.Participation, &row.GameID); err != nil {

@@ -21,8 +21,8 @@ fixtures
 # Sans TEST_DATABASE_URL, ces tests seraient sautés : le nom du test est exigé dans la sortie.
 docker run --rm --network ptournois-go-test_default \
     -e TEST_DATABASE_URL="postgresql://ptournois:ptournois@api-db:5432/ptournois?pool_max_conns=16" \
-    ptournois-go-test sh -c 'go test -count=1 -v -run InDatabase ./internal/competition >/tmp/out 2>&1 || { grep -v "^=== " /tmp/out; exit 1; }
-        grep -q "^--- PASS: TestVectorsInDatabase" /tmp/out || { echo "tests en base sautés" >&2; exit 1; }
+    ptournois-go-test sh -c 'go test -count=1 -v -run InDatabase ./internal/auth ./internal/competition >/tmp/out 2>&1 || { grep -v "^=== " /tmp/out; exit 1; }
+        [ "$(grep -c "^--- PASS: .*InDatabase" /tmp/out)" = 2 ] || { echo "tests en base sautés" >&2; exit 1; }
         echo "tests en base : $(grep -c "^    --- PASS" /tmp/out) scénarios"'
 
 if [ "$only" != schemathesis ]; then

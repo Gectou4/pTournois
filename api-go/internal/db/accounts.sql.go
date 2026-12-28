@@ -416,6 +416,16 @@ func (q *Queries) LockAccount(ctx context.Context, id uuid.UUID) (Account, error
 	return i, err
 }
 
+const lockAttempts = `-- name: LockAttempts :exec
+SELECT pg_advisory_xact_lock(hashtextextended(host($1::inet), 0))
+`
+
+// Une adresse à la fois, jusqu'à la fin de la transaction : des requêtes simultanées ne dépassent pas la limite.
+func (q *Queries) LockAttempts(ctx context.Context, ip netip.Addr) error {
+	_, err := q.db.Exec(ctx, lockAttempts, ip)
+	return err
+}
+
 const purgeLoginFailures = `-- name: PurgeLoginFailures :exec
 DELETE FROM login_failures WHERE ip = $1 AND failed_at < now() - interval '1 day'
 `
@@ -605,7 +615,9 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) er
 }
 
 const usePasswordReset = `-- name: UsePasswordReset :one
-UPDATE password_resets SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING account_id
+UPDATE password_resets r SET used_at = now() FROM accounts a
+WHERE r.token_hash = $1 AND r.used_at IS NULL AND r.expires_at > now() AND a.id = r.account_id AND a.status = 'active'
+RETURNING r.account_id
 `
 
 func (q *Queries) UsePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error) {

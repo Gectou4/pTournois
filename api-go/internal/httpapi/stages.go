@@ -179,7 +179,7 @@ func (s *Server) generateRound(c *call) (*reply, error) {
 	}); err != nil {
 		return nil, err
 	}
-	matches, err := competition.LoadMatches(c.ctx(), s.store.Queries, db.ListMatchesParams{StageID: c.id("stage_id"), Round: &round})
+	matches, err := c.matches(db.ListMatchesParams{StageID: c.id("stage_id"), Round: &round})
 	if err != nil {
 		return nil, err
 	}
@@ -203,13 +203,16 @@ func (s *Server) getStandings(c *call) (*reply, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Relue : une échéance a pu la faire avancer.
-	row, err := s.store.GetStage(c.ctx(), c.id("stage_id"))
-	if err != nil {
-		return nil, competition.NotFound(err)
-	}
-	view, err := competition.Standings(c.ctx(), s.store.Queries, row.Stage, tournament.Rules, time.Now())
-	if err != nil {
+	var view competition.StandingsView
+	if err := s.store.Snapshot(c.ctx(), func(q *db.Queries) error {
+		// Relue : une échéance a pu la faire avancer.
+		row, err := q.GetStage(c.ctx(), c.id("stage_id"))
+		if err != nil {
+			return competition.NotFound(err)
+		}
+		view, err = competition.Standings(c.ctx(), q, row.Stage, tournament.Rules, time.Now())
+		return err
+	}); err != nil {
 		return nil, err
 	}
 	return ok(view)
@@ -238,11 +241,32 @@ func (s *Server) listMatches(c *call) (*reply, error) {
 	if after != nil {
 		filter.After = &after[0]
 	}
-	matches, err := competition.LoadMatches(c.ctx(), s.store.Queries, filter)
+	matches, err := c.matches(filter)
 	if err != nil {
 		return nil, err
 	}
 	return ok(paginate(matches, c.limit(), (*competition.Match).View, func(m *competition.Match) []string { return []string{m.Sort} }))
+}
+
+// matches lit des rencontres et leurs manches, sans croiser un résultat en cours d'enregistrement.
+func (c *call) matches(filter db.ListMatchesParams) (matches []*competition.Match, err error) {
+	err = c.store.Snapshot(c.ctx(), func(q *db.Queries) error {
+		matches, err = competition.LoadMatches(c.ctx(), q, filter)
+		return err
+	})
+	return matches, err
+}
+
+func (c *call) loadMatch(stage uuid.UUID) (*competition.Match, error) {
+	id := c.id("match_id")
+	matches, err := c.matches(db.ListMatchesParams{StageID: stage, ID: &id})
+	if err == nil && len(matches) == 0 {
+		err = problem.NotFound()
+	}
+	if err != nil {
+		return nil, err
+	}
+	return matches[0], nil
 }
 
 func (c *call) match() (*reply, error) {
@@ -250,7 +274,7 @@ func (c *call) match() (*reply, error) {
 	if err != nil {
 		return nil, competition.NotFound(err)
 	}
-	match, err := competition.LoadMatch(c.ctx(), c.store.Queries, scope.StageID, c.id("match_id"))
+	match, err := c.loadMatch(scope.StageID)
 	if err != nil {
 		return nil, err
 	}
@@ -403,7 +427,7 @@ func (s *Server) listReports(c *call) (*reply, error) {
 		return nil, err
 	}
 	if err := tournament.Require(competition.Referees); err != nil {
-		match, missing := competition.LoadMatch(c.ctx(), s.store.Queries, scope.StageID, c.id("match_id"))
+		match, missing := c.loadMatch(scope.StageID)
 		if missing != nil {
 			return nil, missing
 		}

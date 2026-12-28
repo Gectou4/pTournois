@@ -127,12 +127,9 @@ type Registration struct {
 
 // Register crée un compte et son joueur, puis ouvre une session.
 func (s *Service) Register(ctx context.Context, input Registration, client Client) (account uuid.UUID, session string, err error) {
-	count, err := s.store.CountRegistrations(ctx, db.CountRegistrationsParams{Ip: &client.IP, Minutes: window})
-	if err != nil {
+	// Avant de hacher, puis de nouveau sous verrou.
+	if err := s.throttleRegistration(ctx, s.store.Queries, client); err != nil {
 		return uuid.Nil, "", err
-	}
-	if count >= s.limits.PerIP {
-		return uuid.Nil, "", limited(window * 60)
 	}
 	if input.Locale == "" {
 		input.Locale = "fr"
@@ -140,6 +137,12 @@ func (s *Service) Register(ctx context.Context, input Registration, client Clien
 	account = db.NewID()
 	hash := hashPassword(input.Password)
 	err = s.store.Atomic(ctx, func(q *db.Queries) error {
+		if err := q.LockAttempts(ctx, client.IP); err != nil {
+			return err
+		}
+		if err := s.throttleRegistration(ctx, q, client); err != nil {
+			return err
+		}
 		if err := q.CreateAccount(ctx, db.CreateAccountParams{ID: account, Email: &input.Email, PasswordHash: &hash, Locale: input.Locale}); err != nil {
 			return err
 		}
@@ -154,10 +157,18 @@ func (s *Service) Register(ctx context.Context, input Registration, client Clien
 	return account, session, err
 }
 
+func (s *Service) throttleRegistration(ctx context.Context, q *db.Queries, client Client) error {
+	count, err := q.CountRegistrations(ctx, db.CountRegistrationsParams{Ip: &client.IP, Minutes: window})
+	if err == nil && count >= s.limits.PerIP {
+		err = limited(window * 60)
+	}
+	return err
+}
+
 // Login ouvre une session avec un courriel ou un pseudo.
 func (s *Service) Login(ctx context.Context, identifier, password string, client Client) (account uuid.UUID, session string, err error) {
 	key := db.RecordLoginFailureParams{Ip: client.IP, Identifier: strings.ToLower(identifier)}
-	if err := s.throttle(ctx, key); err != nil {
+	if err := s.reserve(ctx, key); err != nil {
 		return uuid.Nil, "", err
 	}
 	row, err := s.store.FindLogin(ctx, identifier)
@@ -166,10 +177,10 @@ func (s *Service) Login(ctx context.Context, identifier, password string, client
 	}
 	valid, renew := matches(row.PasswordHash, row.PasswordAlgo, password)
 	if !valid {
-		if err := s.store.RecordLoginFailure(ctx, key); err != nil {
-			return uuid.Nil, "", err
-		}
 		return uuid.Nil, "", refused()
+	}
+	if err := s.store.ClearLoginFailures(ctx, db.ClearLoginFailuresParams(key)); err != nil {
+		return uuid.Nil, "", err
 	}
 	if row.Status != "active" {
 		return uuid.Nil, "", problem.New(http.StatusForbidden, "account-suspended", "")
@@ -179,9 +190,6 @@ func (s *Service) Login(ctx context.Context, identifier, password string, client
 		hash = hashPassword(password)
 	}
 	err = s.store.Atomic(ctx, func(q *db.Queries) error {
-		if err := q.ClearLoginFailures(ctx, db.ClearLoginFailuresParams(key)); err != nil {
-			return err
-		}
 		if err := q.RenewLogin(ctx, db.RenewLoginParams{ID: row.ID, PasswordHash: hash}); err != nil {
 			return err
 		}
@@ -199,18 +207,24 @@ func matches(hash, algorithm *string, password string) (valid, renew bool) {
 	return verify(password, *hash, *algorithm)
 }
 
-func (s *Service) throttle(ctx context.Context, key db.RecordLoginFailureParams) error {
-	if err := s.store.PurgeLoginFailures(ctx, key.Ip); err != nil {
-		return err
-	}
-	row, err := s.store.CountLoginFailures(ctx, db.CountLoginFailuresParams{Ip: key.Ip, Identifier: key.Identifier, Minutes: window})
-	if err != nil {
-		return err
-	}
-	if row.Same >= s.limits.PerIdentifier || row.Total >= s.limits.PerIP {
-		return limited(row.Wait)
-	}
-	return nil
+// reserve compte l'essai comme un échec avant de vérifier le mot de passe ; un succès l'efface.
+func (s *Service) reserve(ctx context.Context, key db.RecordLoginFailureParams) error {
+	return s.store.Atomic(ctx, func(q *db.Queries) error {
+		if err := q.LockAttempts(ctx, key.Ip); err != nil {
+			return err
+		}
+		if err := q.PurgeLoginFailures(ctx, key.Ip); err != nil {
+			return err
+		}
+		row, err := q.CountLoginFailures(ctx, db.CountLoginFailuresParams{Ip: key.Ip, Identifier: key.Identifier, Minutes: window})
+		if err != nil {
+			return err
+		}
+		if row.Same >= s.limits.PerIdentifier || row.Total >= s.limits.PerIP {
+			return limited(row.Wait)
+		}
+		return q.RecordLoginFailure(ctx, key)
+	})
 }
 
 // Close ferme la session de l'auteur ; un jeton d'API n'en a pas.

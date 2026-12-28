@@ -142,7 +142,7 @@ func (l *Locked) playing(ctx context.Context, stage uuid.UUID) ([]uuid.UUID, err
 
 // SeedStage change l'ordre des participants d'une étape à venir.
 func (l *Locked) SeedStage(ctx context.Context, stage db.Stage, input SeedsInput) error {
-	if stage.State != "pending" {
+	if stage.State != "pending" || l.State == "completed" || l.State == "cancelled" {
 		return problem.Conflict("stage-locked")
 	}
 	entries, err := l.playing(ctx, stage.ID)

@@ -37,6 +37,10 @@ DELETE FROM game_maps i WHERE i.id = $1
 -- name: ArchiveMap :exec
 UPDATE game_maps SET archived = true WHERE id = $1;
 
+-- name: ShareGame :exec
+-- Empêche replaceGame de supprimer une carte ou un choix entre son contrôle et son enregistrement.
+SELECT 1 FROM games WHERE id = $1 FOR SHARE;
+
 -- name: KnownMaps :many
 SELECT id FROM game_maps WHERE game_id = $1 AND id = ANY (@ids::uuid[]);
 

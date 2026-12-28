@@ -119,6 +119,8 @@ type call struct {
 	ids       map[string]uuid.UUID
 	round     int
 	query     map[string]string
+	content   []byte
+	unread    error // échec de lecture du corps, rendu par body
 }
 
 var (
@@ -149,6 +151,10 @@ func (c *call) run(handle handler) (*reply, error) {
 	// `logout` ne change rien pour un jeton : il répond 204 quelle que soit sa portée (ADR 0009).
 	if c.me != nil && !c.me.CanWrite && !safe && c.operation.ID != "logout" {
 		return nil, problem.Forbidden()
+	}
+	if !safe {
+		// Avant toute transaction : un corps envoyé lentement garderait le tournoi verrouillé.
+		c.content, c.unread = io.ReadAll(http.MaxBytesReader(c.writer, c.request.Body, maxBody))
 	}
 	return handle(c)
 }
@@ -216,11 +222,10 @@ func (c *call) client() auth.Client {
 
 // body contrôle le corps avec le contrat, puis le décode.
 func (c *call) body(into any) error {
-	content, err := io.ReadAll(http.MaxBytesReader(c.writer, c.request.Body, maxBody))
-	if err != nil {
+	if c.unread != nil {
 		return problem.At("", "Corps illisible ou trop long.")
 	}
-	valid, err := c.operation.Body(c.request.Header.Get("Content-Type"), content)
+	valid, err := c.operation.Body(c.request.Header.Get("Content-Type"), c.content)
 	if err != nil {
 		return err
 	}

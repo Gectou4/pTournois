@@ -22,10 +22,9 @@ SELECT sqlc.embed(t), s.role AS my_role FROM tournaments t
 LEFT JOIN tournament_staff s ON s.tournament_id = t.id AND s.account_id = sqlc.narg('me')::uuid
 WHERE t.id = @id;
 
--- name: LockTournament :one
-SELECT sqlc.embed(t), s.role AS my_role FROM tournaments t
-LEFT JOIN tournament_staff s ON s.tournament_id = t.id AND s.account_id = sqlc.narg('me')::uuid
-WHERE t.id = @id FOR UPDATE OF t;
+-- name: LockTournament :exec
+-- Suivie de ReadTournament : une seule requête lirait l'équipe d'organisation d'avant l'attente du verrou.
+SELECT 1 FROM tournaments WHERE id = $1 FOR UPDATE;
 
 -- name: SlugTaken :one
 SELECT EXISTS (SELECT 1 FROM tournaments WHERE slug = $1);

@@ -255,48 +255,14 @@ func (q *Queries) ListTournaments(ctx context.Context, arg ListTournamentsParams
 	return items, nil
 }
 
-const lockTournament = `-- name: LockTournament :one
-SELECT t.id, t.slug, t.name, t.description, t.game_id, t.participation, t.ruleset, t.capacity, t.registration_mode, t.state, t.cancel_reason, t.check_in_opens_at, t.check_in_closes_at, t.starts_at, t.started_at, t.completed_at, t.version, t.created_at, t.updated_at, s.role AS my_role FROM tournaments t
-LEFT JOIN tournament_staff s ON s.tournament_id = t.id AND s.account_id = $1::uuid
-WHERE t.id = $2 FOR UPDATE OF t
+const lockTournament = `-- name: LockTournament :exec
+SELECT 1 FROM tournaments WHERE id = $1 FOR UPDATE
 `
 
-type LockTournamentParams struct {
-	Me *uuid.UUID
-	ID uuid.UUID
-}
-
-type LockTournamentRow struct {
-	Tournament Tournament
-	MyRole     *string
-}
-
-func (q *Queries) LockTournament(ctx context.Context, arg LockTournamentParams) (LockTournamentRow, error) {
-	row := q.db.QueryRow(ctx, lockTournament, arg.Me, arg.ID)
-	var i LockTournamentRow
-	err := row.Scan(
-		&i.Tournament.ID,
-		&i.Tournament.Slug,
-		&i.Tournament.Name,
-		&i.Tournament.Description,
-		&i.Tournament.GameID,
-		&i.Tournament.Participation,
-		&i.Tournament.Ruleset,
-		&i.Tournament.Capacity,
-		&i.Tournament.RegistrationMode,
-		&i.Tournament.State,
-		&i.Tournament.CancelReason,
-		&i.Tournament.CheckInOpensAt,
-		&i.Tournament.CheckInClosesAt,
-		&i.Tournament.StartsAt,
-		&i.Tournament.StartedAt,
-		&i.Tournament.CompletedAt,
-		&i.Tournament.Version,
-		&i.Tournament.CreatedAt,
-		&i.Tournament.UpdatedAt,
-		&i.MyRole,
-	)
-	return i, err
+// Suivie de ReadTournament : une seule requête lirait l'équipe d'organisation d'avant l'attente du verrou.
+func (q *Queries) LockTournament(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockTournament, id)
+	return err
 }
 
 const readTournament = `-- name: ReadTournament :one

@@ -45,7 +45,12 @@ func verify(password, hash, algorithm string) (valid, renew bool) {
 	if algorithm == "legacy_md5" {
 		// L'ancien site échappait la saisie avant de la hacher.
 		sum := md5.Sum([]byte(strings.NewReplacer(`\`, `\\`, `'`, `\'`, `"`, `\"`, "\x00", `\0`).Replace(password))) //nolint:gosec
-		return subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(hash)) == 1, true
+		valid = subtle.ConstantTimeCompare([]byte(hex.EncodeToString(sum[:])), []byte(hash)) == 1
+		if !valid {
+			// Sans ce calcul, une réponse rapide désignerait un compte jamais migré.
+			_, _ = verify(password, dummy, "argon2id")
+		}
+		return valid, true
 	}
 	parts := strings.Split(hash, "$")
 	var version int

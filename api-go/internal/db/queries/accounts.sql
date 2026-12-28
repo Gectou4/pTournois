@@ -44,6 +44,10 @@ FROM accounts a LEFT JOIN players p ON p.account_id = a.id
 WHERE lower(a.email) = lower(@identifier::text) OR lower(p.handle) = lower(@identifier::text)
 ORDER BY (lower(a.email) = lower(@identifier::text)) IS TRUE DESC LIMIT 1;
 
+-- name: LockAttempts :exec
+-- Une adresse à la fois, jusqu'à la fin de la transaction : des requêtes simultanées ne dépassent pas la limite.
+SELECT pg_advisory_xact_lock(hashtextextended(host(@ip::inet), 0));
+
 -- name: PurgeLoginFailures :exec
 DELETE FROM login_failures WHERE ip = $1 AND failed_at < now() - interval '1 day';
 
@@ -112,7 +116,9 @@ DELETE FROM password_resets WHERE account_id = $1;
 INSERT INTO password_resets (token_hash, account_id, expires_at) VALUES ($1, $2, $3);
 
 -- name: UsePasswordReset :one
-UPDATE password_resets SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now() RETURNING account_id;
+UPDATE password_resets r SET used_at = now() FROM accounts a
+WHERE r.token_hash = $1 AND r.used_at IS NULL AND r.expires_at > now() AND a.id = r.account_id AND a.status = 'active'
+RETURNING r.account_id;
 
 -- name: VoidPasswordResets :exec
 UPDATE password_resets SET used_at = now() WHERE account_id = $1 AND used_at IS NULL;

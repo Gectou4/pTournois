@@ -107,6 +107,9 @@ func (l *Locked) Report(ctx context.Context, m *Match, slot int, input ReportInp
 
 // checkGames contrôle les cartes, les choix des joueurs et les totaux.
 func (l *Locked) checkGames(ctx context.Context, m *Match, games []GameInput) error {
+	if err := l.Q.ShareGame(ctx, l.GameID); err != nil {
+		return err
+	}
 	totals := map[int]int{}
 	for i, game := range games {
 		for slot, value := range game.Values {
