@@ -81,7 +81,8 @@ services:
     image: postgres:17-alpine
     profiles: [php, rust, go]
     command: ["sh", "/db/migrate.sh", "--seed"]
-    environment:
+    # Repris par les API Go et Rust.
+    environment: &api-db-client
       PGHOST: api-db
       PGDATABASE: ${API_DB_NAME:-ptournois}
       PGUSER: ${API_DB_USER:-ptournois}
@@ -124,7 +125,8 @@ services:
       target: app
     profiles: [rust]
     environment:
-      DATABASE_URL: "postgresql://${API_DB_USER:-ptournois}:${API_DB_PASSWORD:-ptournois}@api-db:5432/${API_DB_NAME:-ptournois}"
+      <<: *api-db-client
+      DATABASE_URL: "postgresql://api-db:5432/${API_DB_NAME:-ptournois}"
       ALLOWED_ORIGINS: ${API_ALLOWED_ORIGINS:-http://localhost:8094}
       LOGIN_MAX_PER_IDENTIFIER: ${API_LOGIN_MAX_PER_IDENTIFIER:-10}
       LOGIN_MAX_PER_IP: ${API_LOGIN_MAX_PER_IP:-100}
@@ -148,7 +150,8 @@ services:
       target: app
     profiles: [go]
     environment:
-      DATABASE_URL: "postgresql://${API_DB_USER:-ptournois}:${API_DB_PASSWORD:-ptournois}@api-db:5432/${API_DB_NAME:-ptournois}"
+      <<: *api-db-client
+      DATABASE_URL: "postgresql://api-db:5432/${API_DB_NAME:-ptournois}"
       ALLOWED_ORIGINS: ${API_ALLOWED_ORIGINS:-http://localhost:8094}
       LOGIN_MAX_PER_IDENTIFIER: ${API_LOGIN_MAX_PER_IDENTIFIER:-10}
       LOGIN_MAX_PER_IP: ${API_LOGIN_MAX_PER_IP:-100}
