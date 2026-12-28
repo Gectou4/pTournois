@@ -10,7 +10,7 @@ Le détail des phases et des décisions est dans [PLAN.md](PLAN.md).
 | `tools/legacy-import` | Import des données de phpTournois | phase 2 |
 | `api-php` | API Symfony + API Platform | phase 3 : 73 opérations sur 73, port 8091 |
 | `api-rust` | API Axum + sqlx | phase 4 : 73 opérations sur 73, port 8092 |
-| `api-go` | API `net/http` + sqlc | phase 4 |
+| `api-go` | API `net/http` + sqlc | phase 4 : 73 opérations sur 73, port 8093 |
 | `front` | Front SvelteKit | phase 5 |
 | `docs/adr` | Décisions d'architecture | en continu |
 
@@ -28,6 +28,7 @@ Docker suffit ensuite :
 docker compose --profile legacy up   # phpTournois, http://localhost:8090
 docker compose --profile php up      # API PHP et PostgreSQL, http://localhost:8091/v1/health
 docker compose --profile rust up     # API Rust et PostgreSQL, http://localhost:8092/v1/health
+docker compose --profile go up       # API Go et PostgreSQL, http://localhost:8093/v1/health
 ```
 
 Le mot de passe du compte `admin` de phpTournois s'affiche dans les journaux au premier démarrage.
