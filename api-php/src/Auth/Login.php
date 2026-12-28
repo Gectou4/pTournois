@@ -7,6 +7,7 @@ namespace App\Auth;
 use App\Db\Db;
 use App\Http\Problem;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
 
 /** Vérifie un mot de passe, empreintes du legacy comprises (ADR 0007), et freine les essais répétés. */
 final readonly class Login
@@ -17,6 +18,7 @@ final readonly class Login
 
     public function __construct(
         private Db $db,
+        private Authentication $authentication,
         #[Autowire('%env(int:LOGIN_MAX_PER_IDENTIFIER)%')] private int $maxPerIdentifier,
         #[Autowire('%env(int:LOGIN_MAX_PER_IP)%')] private int $maxPerIp,
     ) {
@@ -34,13 +36,35 @@ final readonly class Login
             : password_verify($password, $hash ?? self::DUMMY) && null !== $hash;
     }
 
-    /** Mot de passe actuel, exigé pour changer de courriel ou de mot de passe. */
-    public function confirm(string $account, #[\SensitiveParameter] string $password): void
+    /**
+     * Mot de passe actuel, exigé pour changer de courriel ou de mot de passe.
+     *
+     * @return string empreinte vérifiée, à passer à `hold` avant d'écrire
+     */
+    public function confirm(string $account, #[\SensitiveParameter] string $password): string
     {
         $row = $this->db->one('SELECT password_hash, password_algo FROM accounts WHERE id = :id', ['id' => $account]);
-        if (!self::matches($row?->optionalString('password_hash'), $row?->optionalString('password_algo'), $password)) {
+        $hash = $row?->optionalString('password_hash');
+        if (null === $hash || !self::matches($hash, $row->optionalString('password_algo'), $password)) {
             throw Problem::unauthenticated('invalid-credentials');
         }
+
+        return $hash;
+    }
+
+    /** Verrouille le compte, et refuse si le mot de passe a été remplacé depuis sa vérification. */
+    public function hold(string $account, string $hash): void
+    {
+        $this->db->one(
+            "SELECT 1 FROM accounts WHERE id = :id AND password_hash = :hash AND status = 'active' FOR UPDATE",
+            ['id' => $account, 'hash' => $hash],
+        ) ?? throw Problem::unauthenticated('invalid-credentials');
+    }
+
+    /** Une adresse à la fois, jusqu'à la fin de la transaction : des requêtes simultanées ne dépassent pas la limite. */
+    public function lockAttempts(string $ip): void
+    {
+        $this->db->one('SELECT pg_advisory_xact_lock(hashtextextended(host(CAST(:ip AS inet)), 0))', ['ip' => $ip]);
     }
 
     /** Limite les inscriptions depuis une même adresse ; chacune ouvre une session, qui garde cette adresse. */
@@ -56,11 +80,11 @@ final readonly class Login
         }
     }
 
-    /** @return string identifiant du compte */
-    public function check(string $identifier, #[\SensitiveParameter] string $password, string $ip): string
+    /** @return array{string, SessionCookie} identifiant du compte et session ouverte */
+    public function open(string $identifier, #[\SensitiveParameter] string $password, Request $request): array
     {
-        $key = ['ip' => $ip, 'identifier' => mb_strtolower($identifier)];
-        $this->throttle($key);
+        $key = ['ip' => $request->getClientIp() ?? '0.0.0.0', 'identifier' => mb_strtolower($identifier)];
+        $this->reserve($key);
         // Un pseudo peut ressembler au courriel d'un autre : le courriel l'emporte.
         $row = $this->db->one(
             'SELECT a.id, a.password_hash, a.password_algo, a.status
@@ -72,20 +96,46 @@ final readonly class Login
         $hash = $row?->optionalString('password_hash');
         $algorithm = $row?->optionalString('password_algo');
         if (!self::matches($hash, $algorithm, $password) || null === $row || null === $hash) {
-            $this->db->run('INSERT INTO login_failures (ip, identifier) VALUES (CAST(:ip AS inet), :identifier)', $key);
             throw Problem::unauthenticated('invalid-credentials');
         }
         if ('active' !== $row->string('status')) {
+            $this->forget($key);
             throw Problem::forbidden('account-suspended');
         }
-        $this->db->run('DELETE FROM login_failures WHERE ip = CAST(:ip AS inet) AND identifier = :identifier', $key);
+        $account = $row->string('id');
         $renewed = 'argon2id' !== $algorithm || password_needs_rehash($hash, \PASSWORD_ARGON2ID) ? self::hash($password) : $hash;
-        $this->db->run(
-            "UPDATE accounts SET last_login_at = now(), password_hash = :hash, password_algo = 'argon2id' WHERE id = :id",
-            ['id' => $row->string('id'), 'hash' => $renewed],
-        );
+        $cookie = $this->db->atomic(function () use ($account, $hash, $renewed, $key, $request): SessionCookie {
+            $this->hold($account, $hash);
+            $this->db->run(
+                "UPDATE accounts SET last_login_at = now(), password_hash = :hash, password_algo = 'argon2id' WHERE id = :id",
+                ['id' => $account, 'hash' => $renewed],
+            );
+            $this->forget($key);
 
-        return $row->string('id');
+            return $this->authentication->open($account, $request);
+        });
+
+        return [$account, $cookie];
+    }
+
+    /** @param array{ip: string, identifier: string} $key */
+    private function forget(array $key): void
+    {
+        $this->db->run('DELETE FROM login_failures WHERE ip = CAST(:ip AS inet) AND identifier = :identifier', $key);
+    }
+
+    /**
+     * Compte l'essai comme un échec avant de vérifier le mot de passe, qui demande du temps ; un succès l'efface.
+     *
+     * @param array{ip: string, identifier: string} $key
+     */
+    private function reserve(array $key): void
+    {
+        $this->db->atomic(function () use ($key): void {
+            $this->lockAttempts($key['ip']);
+            $this->throttle($key);
+            $this->db->run('INSERT INTO login_failures (ip, identifier) VALUES (CAST(:ip AS inet), :identifier)', $key);
+        });
     }
 
     /** @param array{ip: string, identifier: string} $key */

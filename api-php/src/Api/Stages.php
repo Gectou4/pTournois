@@ -144,9 +144,9 @@ final class Stages extends Endpoints
     {
         $id = $call->id('stage_id');
         $this->db->atomic(function () use ($call, $id): void {
-            [, $stage] = $this->write($call, $id);
+            [$tournament, $stage] = $this->write($call, $id);
             $input = $call->body();
-            if ('pending' !== $stage->string('state')) {
+            if ('pending' !== $stage->string('state') || \in_array($tournament->string('state'), ['completed', 'cancelled'], true)) {
                 throw Problem::conflict('stage-locked');
             }
             $entries = $this->competition->seeds($id);

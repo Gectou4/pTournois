@@ -304,6 +304,23 @@ func (q *Queries) GrantRole(ctx context.Context, arg GrantRoleParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const holdPassword = `-- name: HoldPassword :one
+SELECT id FROM accounts WHERE id = $1 AND password_hash = $2::text AND status = 'active' FOR UPDATE
+`
+
+type HoldPasswordParams struct {
+	ID           uuid.UUID
+	PasswordHash string
+}
+
+// Verrouille le compte si le mot de passe vérifié est toujours le sien.
+func (q *Queries) HoldPassword(ctx context.Context, arg HoldPasswordParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, holdPassword, arg.ID, arg.PasswordHash)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const isActiveAccount = `-- name: IsActiveAccount :one
 SELECT EXISTS (SELECT 1 FROM accounts WHERE id = $1 AND status = 'active')
 `
@@ -424,6 +441,19 @@ SELECT pg_advisory_xact_lock(hashtextextended(host($1::inet), 0))
 func (q *Queries) LockAttempts(ctx context.Context, ip netip.Addr) error {
 	_, err := q.db.Exec(ctx, lockAttempts, ip)
 	return err
+}
+
+const lockResetAccount = `-- name: LockResetAccount :one
+SELECT a.id FROM accounts a JOIN password_resets r ON r.account_id = a.id
+WHERE r.token_hash = $1 AND a.status = 'active' FOR UPDATE OF a
+`
+
+// Le compte d'abord, comme tout changement de mot de passe : l'ordre inverse finirait en interblocage.
+func (q *Queries) LockResetAccount(ctx context.Context, tokenHash []byte) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockResetAccount, tokenHash)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const purgeLoginFailures = `-- name: PurgeLoginFailures :exec
@@ -615,9 +645,9 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) er
 }
 
 const usePasswordReset = `-- name: UsePasswordReset :one
-UPDATE password_resets r SET used_at = now() FROM accounts a
-WHERE r.token_hash = $1 AND r.used_at IS NULL AND r.expires_at > now() AND a.id = r.account_id AND a.status = 'active'
-RETURNING r.account_id
+UPDATE password_resets SET used_at = now()
+WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
+RETURNING account_id
 `
 
 func (q *Queries) UsePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error) {

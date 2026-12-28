@@ -179,10 +179,10 @@ func (s *Service) Login(ctx context.Context, identifier, password string, client
 	if !valid {
 		return uuid.Nil, "", refused()
 	}
-	if err := s.store.ClearLoginFailures(ctx, db.ClearLoginFailuresParams(key)); err != nil {
-		return uuid.Nil, "", err
-	}
 	if row.Status != "active" {
+		if err := s.store.ClearLoginFailures(ctx, db.ClearLoginFailuresParams(key)); err != nil {
+			return uuid.Nil, "", err
+		}
 		return uuid.Nil, "", problem.New(http.StatusForbidden, "account-suspended", "")
 	}
 	hash := *row.PasswordHash
@@ -190,13 +190,28 @@ func (s *Service) Login(ctx context.Context, identifier, password string, client
 		hash = hashPassword(password)
 	}
 	err = s.store.Atomic(ctx, func(q *db.Queries) error {
+		if err := hold(ctx, q, row.ID, *row.PasswordHash); err != nil {
+			return err
+		}
 		if err := q.RenewLogin(ctx, db.RenewLoginParams{ID: row.ID, PasswordHash: hash}); err != nil {
+			return err
+		}
+		if err := q.ClearLoginFailures(ctx, db.ClearLoginFailuresParams(key)); err != nil {
 			return err
 		}
 		session, err = open(ctx, q, row.ID, client)
 		return err
 	})
 	return row.ID, session, err
+}
+
+// hold verrouille le compte, et refuse si le mot de passe a été remplacé depuis sa vérification.
+func hold(ctx context.Context, q *db.Queries, account uuid.UUID, verified string) error {
+	_, err := q.HoldPassword(ctx, db.HoldPasswordParams{ID: account, PasswordHash: verified})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return refused()
+	}
+	return err
 }
 
 func matches(hash, algorithm *string, password string) (valid, renew bool) {
@@ -246,6 +261,7 @@ type ProfilePatch struct {
 
 // UpdateProfile demande le mot de passe actuel pour changer de courriel ou de mot de passe.
 func (s *Service) UpdateProfile(ctx context.Context, me *Identity, patch ProfilePatch) error {
+	var verified *string
 	if patch.Password != nil || patch.Email != nil {
 		if patch.CurrentPassword == nil {
 			return problem.At("/current_password", "Champ obligatoire.")
@@ -257,12 +273,18 @@ func (s *Service) UpdateProfile(ctx context.Context, me *Identity, patch Profile
 		if valid, _ := matches(row.PasswordHash, row.PasswordAlgo, *patch.CurrentPassword); !valid {
 			return refused()
 		}
+		verified = row.PasswordHash
 	}
 	var hash string
 	if patch.Password != nil {
 		hash = hashPassword(*patch.Password)
 	}
 	return s.store.Atomic(ctx, func(q *db.Queries) error {
+		if verified != nil {
+			if err := hold(ctx, q, me.Account, *verified); err != nil {
+				return err
+			}
+		}
 		if patch.Email != nil || patch.Locale != nil {
 			if err := q.UpdateProfile(ctx, db.UpdateProfileParams{ID: me.Account, Email: patch.Email, Locale: patch.Locale}); err != nil {
 				return err
@@ -327,7 +349,10 @@ func (s *Service) CreateReset(ctx context.Context, email string) (string, error)
 // ConfirmReset change le mot de passe, ferme les sessions et révoque les jetons (ADR 0009).
 func (s *Service) ConfirmReset(ctx context.Context, secret, password string) error {
 	return s.store.Atomic(ctx, func(q *db.Queries) error {
-		account, err := q.UsePasswordReset(ctx, digest(secret))
+		account, err := q.LockResetAccount(ctx, digest(secret))
+		if err == nil {
+			_, err = q.UsePasswordReset(ctx, digest(secret))
+		}
 		if errors.Is(err, pgx.ErrNoRows) {
 			return problem.At("/token", "Lien inconnu, déjà utilisé ou expiré.")
 		}

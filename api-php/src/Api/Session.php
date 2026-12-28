@@ -46,10 +46,14 @@ final class Session extends Endpoints
     public function register(Call $call): Response
     {
         $input = $call->body();
-        $this->login->throttleRegistration($call->request->getClientIp() ?? '0.0.0.0');
+        $ip = $call->request->getClientIp() ?? '0.0.0.0';
+        // Avant de hacher, puis de nouveau sous verrou.
+        $this->login->throttleRegistration($ip);
         $account = Db::id();
         $hash = Login::hash($input->string('password'));
-        $cookie = $this->db->atomic(function () use ($call, $input, $account, $hash) {
+        $cookie = $this->db->atomic(function () use ($call, $input, $account, $hash, $ip) {
+            $this->login->lockAttempts($ip);
+            $this->login->throttleRegistration($ip);
             $this->db->insert('accounts', [
                 'id' => $account,
                 'email' => $input->string('email'),
@@ -71,9 +75,9 @@ final class Session extends Endpoints
     public function login(Call $call): Response
     {
         $input = $call->body();
-        $account = $this->login->check($input->string('identifier'), $input->string('password'), $call->request->getClientIp() ?? '0.0.0.0');
+        [$account, $cookie] = $this->login->open($input->string('identifier'), $input->string('password'), $call->request);
         $response = Reply::ok($this->profile($account));
-        $response->headers->setCookie($this->authentication->open($account, $call->request));
+        $response->headers->setCookie($cookie);
 
         return $response;
     }
@@ -114,16 +118,21 @@ final class Session extends Endpoints
             'locale' => $input->optionalString('locale'),
         ], static fn (?string $value): bool => null !== $value);
         $password = $input->optionalString('password');
+        $verified = null;
         if (null !== $password || isset($columns['email'])) {
             $current = $input->optionalString('current_password') ?? throw Problem::field('/current_password', 'Champ obligatoire.');
-            $this->login->confirm($me->account, $current);
+            $verified = $this->login->confirm($me->account, $current);
         }
-        $this->db->atomic(function () use ($me, $columns, $password): void {
+        $hash = null === $password ? null : Login::hash($password);
+        $this->db->atomic(function () use ($me, $columns, $verified, $hash): void {
+            if (null !== $verified) {
+                $this->login->hold($me->account, $verified);
+            }
             if ([] !== $columns) {
                 $this->db->update('accounts', $columns, ['id' => $me->account]);
             }
-            if (null !== $password) {
-                $this->resets->replace($me->account, $password, $me->session);
+            if (null !== $hash) {
+                $this->resets->replace($me->account, $hash, $me->session);
             }
         });
 

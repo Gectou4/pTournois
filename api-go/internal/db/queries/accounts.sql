@@ -34,6 +34,10 @@ UPDATE accounts SET global_role = @role::text, updated_at = now() WHERE lower(em
 -- name: SetPassword :exec
 UPDATE accounts SET password_hash = @password_hash::text, password_algo = 'argon2id', updated_at = now() WHERE id = @id;
 
+-- name: HoldPassword :one
+-- Verrouille le compte si le mot de passe vérifié est toujours le sien.
+SELECT id FROM accounts WHERE id = @id AND password_hash = @password_hash::text AND status = 'active' FOR UPDATE;
+
 -- name: RenewLogin :exec
 UPDATE accounts SET password_hash = @password_hash::text, password_algo = 'argon2id', last_login_at = now() WHERE id = @id;
 
@@ -115,10 +119,15 @@ DELETE FROM password_resets WHERE account_id = $1;
 -- name: CreatePasswordReset :exec
 INSERT INTO password_resets (token_hash, account_id, expires_at) VALUES ($1, $2, $3);
 
+-- name: LockResetAccount :one
+-- Le compte d'abord, comme tout changement de mot de passe : l'ordre inverse finirait en interblocage.
+SELECT a.id FROM accounts a JOIN password_resets r ON r.account_id = a.id
+WHERE r.token_hash = $1 AND a.status = 'active' FOR UPDATE OF a;
+
 -- name: UsePasswordReset :one
-UPDATE password_resets r SET used_at = now() FROM accounts a
-WHERE r.token_hash = $1 AND r.used_at IS NULL AND r.expires_at > now() AND a.id = r.account_id AND a.status = 'active'
-RETURNING r.account_id;
+UPDATE password_resets SET used_at = now()
+WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
+RETURNING account_id;
 
 -- name: VoidPasswordResets :exec
 UPDATE password_resets SET used_at = now() WHERE account_id = $1 AND used_at IS NULL;
