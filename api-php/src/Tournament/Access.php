@@ -23,7 +23,7 @@ final readonly class Access
 
     public function read(Call $call, string $tournament): Fields
     {
-        $row = $this->visible($call, $tournament, '');
+        $row = $this->visible($call, $tournament);
         $this->deadlines->apply($tournament);
 
         return $row;
@@ -33,7 +33,9 @@ final readonly class Access
     public function lock(Call $call, string $tournament): Fields
     {
         $call->me();
-        $row = $this->visible($call, $tournament, ' FOR UPDATE OF t');
+        // Deux requêtes : le rôle lu avec le verrou daterait d'avant l'attente.
+        $this->db->one('SELECT 1 FROM tournaments WHERE id = :id FOR UPDATE', ['id' => $tournament]);
+        $row = $this->visible($call, $tournament);
         $this->deadlines->apply($tournament);
 
         return $row;
@@ -79,12 +81,12 @@ final readonly class Access
         }
     }
 
-    private function visible(Call $call, string $tournament, string $lock): Fields
+    private function visible(Call $call, string $tournament): Fields
     {
         $row = $this->db->one(
             'SELECT t.*, s.role AS my_role FROM tournaments t
              LEFT JOIN tournament_staff s ON s.tournament_id = t.id AND s.account_id = CAST(:me AS uuid)
-             WHERE t.id = :id'.$lock,
+             WHERE t.id = :id',
             ['id' => $tournament, 'me' => $call->identity?->account],
         );
         $hidden = 'draft' === $row?->string('state')

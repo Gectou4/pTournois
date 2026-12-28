@@ -51,16 +51,22 @@ final readonly class PasswordReset
     public function confirm(#[\SensitiveParameter] string $secret, #[\SensitiveParameter] string $password): bool
     {
         return $this->db->atomic(function () use ($secret, $password): bool {
+            $code = ['hash' => Authentication::hash($secret)];
+            // Le compte d'abord, comme tout changement de mot de passe : l'ordre inverse finirait en interblocage.
             $row = $this->db->one(
-                "UPDATE password_resets SET used_at = now()
-                 WHERE token_hash = decode(:hash, 'hex') AND used_at IS NULL AND expires_at > now() RETURNING account_id",
-                ['hash' => Authentication::hash($secret)],
+                "SELECT a.id FROM accounts a JOIN password_resets r ON r.account_id = a.id
+                 WHERE r.token_hash = decode(:hash, 'hex') AND a.status = 'active' FOR UPDATE OF a",
+                $code,
             );
-            if (null === $row) {
+            if (null === $row || 0 === $this->db->run(
+                "UPDATE password_resets SET used_at = now()
+                 WHERE token_hash = decode(:hash, 'hex') AND used_at IS NULL AND expires_at > now()",
+                $code,
+            )) {
                 return false;
             }
-            $account = $row->string('account_id');
-            $this->replace($account, $password, null);
+            $account = $row->string('id');
+            $this->replace($account, Login::hash($password), null);
             $this->db->run('DELETE FROM api_tokens WHERE account_id = :id', ['id' => $account]);
 
             return true;
@@ -68,9 +74,9 @@ final readonly class PasswordReset
     }
 
     /** Ferme les autres sessions et annule les codes en attente. */
-    public function replace(string $account, #[\SensitiveParameter] string $password, ?string $session): void
+    public function replace(string $account, string $hash, ?string $session): void
     {
-        $this->db->update('accounts', ['password_hash' => Login::hash($password), 'password_algo' => 'argon2id'], ['id' => $account]);
+        $this->db->update('accounts', ['password_hash' => $hash, 'password_algo' => 'argon2id'], ['id' => $account]);
         $this->db->run(
             'DELETE FROM sessions WHERE account_id = :id AND id IS DISTINCT FROM CAST(:session AS uuid)',
             ['id' => $account, 'session' => $session],

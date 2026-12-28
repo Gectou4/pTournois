@@ -278,9 +278,7 @@ final class Entries extends Endpoints
         $columns = ['state' => $to, 'state_reason' => $reason];
         switch ($to) {
             case 'accepted':
-                if ($this->participants->isFull($tournament)) {
-                    throw Problem::conflict('invalid-transition', 'La capacité du tournoi est atteinte.');
-                }
+                $this->requireRoom($tournament);
                 $columns['state'] = null === $ladder ? 'accepted' : 'active';
                 break;
             case 'checked_in':
@@ -288,6 +286,7 @@ final class Entries extends Endpoints
                 $columns['checked_in_at'] = Competition::now();
                 break;
             case 'active':
+                $this->requireRoom($tournament);
                 $this->db->update('entries', $columns, ['id' => $id]);
                 $this->competition->reinstate($id, $tournament);
 
@@ -306,6 +305,13 @@ final class Entries extends Endpoints
             $this->competition->withdraw($id, $tournament);
         } elseif ('active' === $columns['state'] && null !== $ladder) {
             $this->ladders->join($ladder, $id);
+        }
+    }
+
+    private function requireRoom(Fields $tournament): void
+    {
+        if ($this->participants->isFull($tournament)) {
+            throw Problem::conflict('invalid-transition', 'La capacité du tournoi est atteinte.');
         }
     }
 
