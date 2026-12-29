@@ -22,6 +22,18 @@ docker run --rm --network ptournois-rust-test_default \
 sh contract/conformance/run.sh "$port" ${1:+"$1"}
 if [ "${1:-}" != hurl ]; then
     # Une seconde fois avec un jeton administrateur, pour atteindre les opérations réservées.
+    # Schemathesis suspendrait ce compte ou supprimerait ce jeton en chemin : la base jetable les protège.
+    $compose exec -T api-db psql -q -v ON_ERROR_STOP=1 -U ptournois ptournois < contract/conformance/fixtures.sql
+    $compose exec -T api-db psql -q -v ON_ERROR_STOP=1 -U ptournois ptournois <<'SQL'
+CREATE OR REPLACE FUNCTION keep_row() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+    IF TG_OP = 'DELETE' THEN RETURN NULL; END IF;
+    RETURN OLD;
+END $$;
+CREATE OR REPLACE TRIGGER keep_admin BEFORE UPDATE ON accounts FOR EACH ROW
+    WHEN (OLD.email = 'admin@conformite.test' AND (NEW.status, NEW.global_role, NEW.email) IS DISTINCT FROM (OLD.status, OLD.global_role, OLD.email))
+    EXECUTE FUNCTION keep_row();
+CREATE OR REPLACE TRIGGER keep_token BEFORE DELETE ON api_tokens FOR EACH ROW WHEN (OLD.name = 'schemathesis') EXECUTE FUNCTION keep_row();
+SQL
     api="http://127.0.0.1:$port/v1"
     json='Content-Type: application/json'
     cookie=$(curl -fsS -i -H "$json" -d '{"identifier":"admin@conformite.test","password":"conformite-admin"}' "$api/auth/login" |
@@ -31,4 +43,6 @@ if [ "${1:-}" != hurl ]; then
     [ "${#TOKEN}" = 43 ] || { echo "Jeton administrateur non obtenu." >&2; exit 1; }
     export TOKEN
     sh contract/conformance/run.sh "$port" schemathesis
+    # Un jeton perdu en route rendrait ce passage inutile.
+    curl -fsS -H "Authorization: Bearer $TOKEN" "$api/accounts" >/dev/null || { echo "Jeton administrateur perdu." >&2; exit 1; }
 fi
