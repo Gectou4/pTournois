@@ -44,7 +44,7 @@ CREATE OR REPLACE TRIGGER keep_admin BEFORE UPDATE ON accounts FOR EACH ROW
 CREATE OR REPLACE TRIGGER keep_token BEFORE DELETE ON api_tokens FOR EACH ROW WHEN (OLD.name = 'schemathesis') EXECUTE FUNCTION keep_row();
 SQL
 base="http://127.0.0.1:$port/v1"
-cookie=$(curl -fsS -o /dev/null -D - -H 'Content-Type: application/json' \
+cookie=$(curl -fsS -D - -H 'Content-Type: application/json' \
     -d '{"identifier":"admin@conformite.test","password":"conformite-admin"}' "$base/auth/login" | sed -n 's/^[Ss]et-[Cc]ookie: \([^;]*\).*/\1/p')
 admin=$(curl -fsS -H "Cookie: $cookie" -H 'Content-Type: application/json' \
     -d '{"name":"schemathesis","scopes":["read","write"]}' "$base/me/tokens" | sed 's/.*"token":"\([^"]*\)".*/\1/')
@@ -59,5 +59,5 @@ echo "== Schemathesis, administrateur"
 cat "$log"
 rm -f "$log"
 # Un jeton perdu en route rendrait ce passage inutile.
-curl -fsS -o /dev/null -H "Authorization: Bearer $admin" "$base/accounts" || { echo "jeton administrateur perdu" >&2; status=1; }
+curl -fsS -H "Authorization: Bearer $admin" "$base/accounts" >/dev/null || { echo "jeton administrateur perdu" >&2; status=1; }
 exit $status
