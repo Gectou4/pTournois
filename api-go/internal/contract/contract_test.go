@@ -24,8 +24,8 @@ func load(t *testing.T) map[string]*Operation {
 	for _, operation := range c.Operations {
 		operations[operation.ID] = operation
 	}
-	if len(operations) != 73 {
-		t.Fatalf("%d opérations, 73 attendues", len(operations))
+	if len(operations) != 78 {
+		t.Fatalf("%d opérations, 78 attendues", len(operations))
 	}
 	return operations
 }

@@ -8,9 +8,9 @@ Le détail des phases et des décisions est dans [PLAN.md](PLAN.md).
 | `legacy/phpTournois` | L'original, sous PHP 8.5 et Docker (submodule) | fait, port 8090 |
 | `contract` | Domaine, OpenAPI, schéma, vecteurs et tests communs | phase 2 |
 | `tools/legacy-import` | Import des données de phpTournois | phase 2 |
-| `api-php` | API Symfony + API Platform | phase 3 : 73 opérations sur 73, port 8091 |
-| `api-rust` | API Axum + sqlx | phase 4 : 73 opérations sur 73, port 8092 |
-| `api-go` | API `net/http` + sqlc | phase 4 : 73 opérations sur 73, port 8093 |
+| `api-php` | API Symfony + API Platform | phase 3 : 78 opérations sur 78, port 8091 |
+| `api-rust` | API Axum + sqlx | phase 4 : 78 opérations sur 78, port 8092 |
+| `api-go` | API `net/http` + sqlc | phase 4 : 78 opérations sur 78, port 8093 |
 | `front` | Front SvelteKit | phase 5 |
 | `docs/adr` | Décisions d'architecture | en continu |
 

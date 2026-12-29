@@ -67,17 +67,27 @@ final readonly class Login
         $this->db->one('SELECT pg_advisory_xact_lock(hashtextextended(host(CAST(:ip AS inet)), 0))', ['ip' => $ip]);
     }
 
-    /** Limite les inscriptions depuis une même adresse ; chacune ouvre une session, qui garde cette adresse. */
+    /** Limite les comptes créés depuis une même adresse, que leur session soit fermée ou non (ADR 0009). */
     public function throttleRegistration(string $ip): void
     {
         $row = $this->db->one(
-            'SELECT count(DISTINCT a.id) AS total FROM sessions s JOIN accounts a ON a.id = s.account_id
-             WHERE s.ip = CAST(:ip AS inet) AND a.created_at > now() - make_interval(mins => :minutes)',
+            'SELECT count(*) AS total FROM registrations WHERE ip = CAST(:ip AS inet) AND created_at > now() - make_interval(mins => :minutes)',
             ['ip' => $ip, 'minutes' => self::MINUTES],
         );
         if (null !== $row && $row->int('total') >= $this->maxPerIp) {
             throw new Problem(429, 'rate-limited', headers: ['Retry-After' => (string) (60 * self::MINUTES)]);
         }
+    }
+
+    /** Note une inscription, et efface celles qui ne comptent plus sans attendre une autre requête. */
+    public function countRegistration(string $ip): void
+    {
+        $this->db->run(
+            'DELETE FROM registrations WHERE id IN
+                (SELECT id FROM registrations WHERE created_at <= now() - make_interval(mins => :minutes) FOR UPDATE SKIP LOCKED)',
+            ['minutes' => self::MINUTES],
+        );
+        $this->db->run('INSERT INTO registrations (ip) VALUES (CAST(:ip AS inet))', ['ip' => $ip]);
     }
 
     /** @return array{string, SessionCookie} identifiant du compte et session ouverte */

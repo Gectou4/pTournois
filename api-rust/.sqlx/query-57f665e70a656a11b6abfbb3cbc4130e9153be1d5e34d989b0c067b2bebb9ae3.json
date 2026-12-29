@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "DELETE FROM registrations WHERE id IN (\n             SELECT id FROM registrations WHERE created_at <= now() - make_interval(mins => $1) FOR UPDATE SKIP LOCKED)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "57f665e70a656a11b6abfbb3cbc4130e9153be1d5e34d989b0c067b2bebb9ae3"
+}

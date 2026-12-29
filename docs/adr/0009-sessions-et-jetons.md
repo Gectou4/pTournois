@@ -15,6 +15,7 @@ Le front est commun à trois API, et des outils externes doivent pouvoir appeler
 - Changer son mot de passe en étant connecté garde les jetons : l'utilisateur a confirmé son mot de passe actuel et peut révoquer chaque jeton (ajout du 27 décembre 2026).
 - Sur une lecture publique, une session ou un jeton invalide est ignoré : la requête est anonyme.
 - La base ne conserve que l'empreinte des sessions et des jetons.
+- La limite d'inscriptions par adresse compte les comptes créés dans les 15 dernières minutes, dans une table à part : se déconnecter ne la remet pas à zéro. Les lignes plus anciennes sont effacées à l'inscription suivante (ajout du 29 décembre 2026).
 
 ## Conséquences
 

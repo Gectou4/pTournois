@@ -1,0 +1,167 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT i.id AS \"id!: _\", i.player_id AS \"player_id!: _\", p.handle AS \"handle!\", i.game_id AS \"game_id: _\", i.role AS \"role!: _\",\n                      i.created_at AS \"created_at!: _\", t.id AS \"team_id!: _\", t.name AS \"name!\", t.tag AS \"tag!\", t.country,\n                      t.owner_player_id AS \"owner_id: _\", o.handle AS \"owner_handle?\", t.archived_at IS NOT NULL AS \"archived!\"\n               FROM team_invitations i JOIN players p ON p.id = i.player_id JOIN teams t ON t.id = i.team_id\n               LEFT JOIN players o ON o.id = t.owner_player_id WHERE i.team_id = $1 ORDER BY i.created_at, i.id",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "team_invitations",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "player_id!: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "team_invitations",
+            "name": "player_id"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "handle!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "handle"
+          }
+        }
+      },
+      {
+        "ordinal": 3,
+        "name": "game_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "team_invitations",
+            "name": "game_id"
+          }
+        }
+      },
+      {
+        "ordinal": 4,
+        "name": "role!: _",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "team_invitations",
+            "name": "role"
+          }
+        }
+      },
+      {
+        "ordinal": 5,
+        "name": "created_at!: _",
+        "type_info": "Timestamptz",
+        "origin": {
+          "Table": {
+            "table": "team_invitations",
+            "name": "created_at"
+          }
+        }
+      },
+      {
+        "ordinal": 6,
+        "name": "team_id!: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 7,
+        "name": "name!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "name"
+          }
+        }
+      },
+      {
+        "ordinal": 8,
+        "name": "tag!",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "tag"
+          }
+        }
+      },
+      {
+        "ordinal": 9,
+        "name": "country",
+        "type_info": "Bpchar",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "country"
+          }
+        }
+      },
+      {
+        "ordinal": 10,
+        "name": "owner_id: _",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "teams",
+            "name": "owner_player_id"
+          }
+        }
+      },
+      {
+        "ordinal": 11,
+        "name": "owner_handle?",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "players",
+            "name": "handle"
+          }
+        }
+      },
+      {
+        "ordinal": 12,
+        "name": "archived!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+      true,
+      false,
+      null
+    ]
+  },
+  "hash": "fd1e68b5fa3e52a6ffbc0951f895bf3440c9a631f4d4e8ebb12c314ca688b540"
+}

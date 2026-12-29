@@ -117,6 +117,7 @@ impl Problem {
             "rematch-too-soon" => "Revanche trop rapprochée",
             "round-not-complete" => "Tour en cours",
             "stage-complete" => "Étape terminée",
+            "invitation-required" => "Invitation nécessaire",
             "stage-locked" => "Étape verrouillée",
             "stage-not-complete" => "Étape non terminée",
             "stale-version" => "Version dépassée",

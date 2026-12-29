@@ -36,8 +36,8 @@ final class Entries extends Endpoints
     /** Champ du corps attendu pour chaque type de participation. */
     private const array SUBJECT = ['solo' => 'player_id', 'team' => 'team_id', 'coop' => 'display_name'];
     private const array TRANSITIONS = [
-        'pending' => ['accepted', 'waitlisted', 'rejected'],
-        'waitlisted' => ['accepted'],
+        'pending' => ['accepted', 'waitlisted', 'rejected', 'withdrawn'],
+        'waitlisted' => ['accepted', 'withdrawn'],
         'accepted' => ['checked_in', 'withdrawn'],
         'checked_in' => ['withdrawn'],
         'active' => ['withdrawn', 'disqualified'],

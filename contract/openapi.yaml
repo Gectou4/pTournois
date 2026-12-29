@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: API pTournois
-  version: 1.1.0
+  version: 1.2.0
   summary: Contrat commun aux API PHP, Rust et Go.
   license:
     name: GPL v2 ou ultérieure
@@ -25,6 +25,11 @@ info:
       l'en-tête `Origin` n'est pas autorisé est refusée (`origin-not-allowed`).
     - Client : jeton personnel dans `Authorization: Bearer`.
     - Quand l'authentification est facultative, une session ou un jeton invalide est ignoré.
+
+    **Réseau**
+    - Les API n'envoient aucun en-tête CORS : le navigateur les appelle par l'origine du front.
+    - Les limites de tentatives comptent l'adresse de la connexion TCP. `X-Forwarded-For` est
+      ignoré : derrière un proxy, tous les clients partagent la même limite par adresse.
 servers:
   - url: http://localhost:8091/v1
     description: API PHP
@@ -67,7 +72,9 @@ paths:
       operationId: register
       tags: [Session]
       summary: Créer un compte et son joueur
-      description: Ouvre aussi une session.
+      description: |
+        Ouvre aussi une session. Limité par adresse sur les comptes créés dans les 15 dernières
+        minutes, que leur session soit encore ouverte ou non (`rate-limited`).
       security: []
       requestBody:
         required: true
@@ -256,7 +263,10 @@ paths:
       operationId: updateAccount
       tags: [Comptes]
       summary: Changer le rôle ou suspendre un compte
-      description: Seul `admin` change un rôle. Suspendre ferme les sessions et révoque les jetons.
+      description: |
+        Réservé à `admin` et `community_manager`. Seul `admin` change un rôle ou modifie un compte
+        qui en porte un. Nul ne suspend son propre compte ni ne change son propre rôle (`forbidden`).
+        Suspendre ferme les sessions et révoque les jetons.
       requestBody:
         required: true
         content: { application/merge-patch+json: { schema: { $ref: '#/components/schemas/AccountPatch' } } }
@@ -408,7 +418,7 @@ paths:
       operationId: archiveTeam
       tags: [Équipes]
       summary: Dissoudre une équipe
-      description: L'équipe est archivée ; ses anciens résultats restent.
+      description: L'équipe est archivée et ses invitations sont supprimées ; ses anciens résultats restent.
       responses:
         '204': { description: Équipe archivée }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -436,8 +446,10 @@ paths:
     post:
       operationId: addTeamMember
       tags: [Équipes]
-      summary: Ajouter un membre
-      description: Réservé au propriétaire et aux capitaines.
+      summary: Ajouter un membre sans invitation
+      description: |
+        Réservé au propriétaire et aux capitaines, pour un joueur sans compte ou pour leur propre
+        joueur. Tout autre joueur doit être invité (`invitation-required`).
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/TeamMemberInput' } } }
@@ -484,6 +496,94 @@ paths:
       description: Un membre peut se retirer lui-même, sauf le propriétaire (`owner-cannot-leave`).
       responses:
         '204': { description: Membre retiré }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /teams/{team_id}/invitations:
+    parameters:
+      - { $ref: '#/components/parameters/TeamId' }
+    get:
+      operationId: listTeamInvitations
+      tags: [Équipes]
+      summary: Lister les invitations en attente
+      description: Réservé au propriétaire et aux capitaines.
+      responses:
+        '200':
+          description: Invitations, de la plus ancienne à la plus récente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, items: { $ref: '#/components/schemas/TeamInvitation' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: inviteTeamMember
+      tags: [Équipes]
+      summary: Inviter un joueur
+      description: |
+        Réservé au propriétaire et aux capitaines. Le joueur ne devient membre qu'en acceptant.
+        Un joueur déjà membre ou déjà invité pour le même jeu est refusé (`already-exists`) ; un
+        joueur sans compte aussi (`validation-failed`), car il s'ajoute directement.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/TeamMemberInput' } } }
+      responses:
+        '201':
+          description: Invitation créée
+          content: { application/json: { schema: { $ref: '#/components/schemas/TeamInvitation' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Invalid' }
+  /me/invitations:
+    get:
+      operationId: listMyInvitations
+      tags: [Équipes]
+      summary: Lister mes invitations
+      responses:
+        '200':
+          description: Invitations reçues, de la plus ancienne à la plus récente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties: { items: { type: array, items: { $ref: '#/components/schemas/TeamInvitation' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /invitations/{invitation_id}:
+    parameters:
+      - { $ref: '#/components/parameters/InvitationId' }
+    delete:
+      operationId: deleteInvitation
+      tags: [Équipes]
+      summary: Refuser ou annuler une invitation
+      description: |
+        Ouvert au joueur invité, au propriétaire et aux capitaines de l'équipe. Pour les autres,
+        l'invitation n'existe pas (`404`).
+      responses:
+        '204': { description: Invitation supprimée }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /invitations/{invitation_id}/accept:
+    parameters:
+      - { $ref: '#/components/parameters/InvitationId' }
+    post:
+      operationId: acceptInvitation
+      tags: [Équipes]
+      summary: Accepter une invitation
+      description: |
+        Réservé au joueur invité (`404` pour les autres). L'invitation disparaît et le joueur devient
+        membre, avec le rôle et le jeu proposés.
+      responses:
+        '200':
+          description: Membre ajouté
+          content: { application/json: { schema: { $ref: '#/components/schemas/TeamMember' } } }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -925,7 +1025,11 @@ paths:
       summary: Accepter, refuser, pointer, retirer ou disqualifier
       description: |
         Le participant peut demander `checked_in` et `withdrawn` ; le reste revient à un organisateur.
-        `withdrawn` et `disqualified` en cours de tournoi transforment les rencontres restantes en forfaits.
+        `withdrawn` est possible dès `pending` ou `waitlisted`. En cours de tournoi, `withdrawn` et
+        `disqualified` transforment les rencontres restantes en forfaits.
+        `active` annule une disqualification, dans la limite de la capacité (`invalid-transition`).
+        Si une étape a été générée sans le participant, il faut d'abord annuler sa génération
+        (`stage-locked`).
       requestBody:
         required: true
         content:
@@ -1024,7 +1128,8 @@ paths:
       summary: Générer, annuler, clore ou rouvrir une étape
       description: |
         - `ready` : génère les rencontres à partir des seeds ;
-        - `pending` : annule la génération, si aucune rencontre n'a commencé ;
+        - `pending` : annule la génération, si aucune rencontre n'a commencé ; un participant écarté
+          de cette génération par une disqualification peut alors être réintégré ;
         - `completed` : clôt l'étape et transmet les qualifiés ; seule façon de terminer un ladder ;
         - `running` : rouvre une étape terminée, si la suivante n'a pas commencé.
       requestBody:
@@ -1063,7 +1168,7 @@ paths:
       operationId: setStageSeeds
       tags: [Étapes]
       summary: Réordonner les qualifiés
-      description: Seulement en `pending`.
+      description: Seulement en `pending`, tant que le tournoi n'est ni terminé ni annulé (`stage-locked`).
       requestBody:
         required: true
         content: { application/json: { schema: { $ref: '#/components/schemas/SeedsInput' } } }
@@ -1437,6 +1542,7 @@ components:
     TournamentId: { name: tournament_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     EntryId: { name: entry_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     StageId: { name: stage_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
+    InvitationId: { name: invitation_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
     MatchId: { name: match_id, in: path, required: true, schema: { $ref: '#/components/schemas/Id' } }
 
   headers:
@@ -1460,7 +1566,7 @@ components:
         `registration-closed`, `player-already-entered`, `not-enough-entries`, `match-not-ready`,
         `downstream-started`, `round-not-complete`, `stage-not-complete`, `stage-complete`,
         `not-your-turn`, `challenge-already-open`, `challenge-limit-reached`, `rating-gap-too-large`,
-        `rematch-too-soon`, `owner-cannot-leave`
+        `rematch-too-soon`, `owner-cannot-leave`, `invitation-required`
       content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
     Stale:
       description: La ressource a changé depuis la lecture (`stale-version`)
@@ -1673,6 +1779,16 @@ components:
         player_id: { $ref: '#/components/schemas/Id' }
         game_id: { type: [string, 'null'], format: uuid }
         role: { $ref: '#/components/schemas/TeamRole' }
+    TeamInvitation:
+      type: object
+      required: [id, team, player, game_id, role, created_at]
+      properties:
+        id: { $ref: '#/components/schemas/Id' }
+        team: { $ref: '#/components/schemas/Team' }
+        player: { $ref: '#/components/schemas/PlayerRef' }
+        game_id: { type: [string, 'null'], format: uuid, description: "`null` : tous les jeux" }
+        role: { $ref: '#/components/schemas/TeamRole' }
+        created_at: { $ref: '#/components/schemas/Timestamp' }
 
     # ── Catalogue ──
     Game:
@@ -1780,7 +1896,7 @@ components:
         participation: { $ref: '#/components/schemas/Participation' }
         state: { $ref: '#/components/schemas/TournamentState' }
         capacity: { type: [integer, 'null'], description: "`null` : illimitée" }
-        entry_count: { type: integer, minimum: 0, description: Participants acceptés }
+        entry_count: { type: integer, minimum: 0, description: Participants acceptés. Une inscription le change sans changer `version` }
         starts_at: { $ref: '#/components/schemas/NullableTimestamp' }
         version: { type: integer, minimum: 1 }
     TournamentDetail:

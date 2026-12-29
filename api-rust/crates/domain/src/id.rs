@@ -31,6 +31,7 @@ ids!(
     EntryId,
     GameId,
     GroupId,
+    InvitationId,
     MapId,
     MatchId,
     MemberId,

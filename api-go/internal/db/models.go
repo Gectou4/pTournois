@@ -219,6 +219,12 @@ type Preset struct {
 	UpdatedAt     time.Time
 }
 
+type Registration struct {
+	ID        int
+	Ip        netip.Addr
+	CreatedAt time.Time
+}
+
 type ScoreReport struct {
 	ID          uuid.UUID
 	MatchID     uuid.UUID
@@ -291,6 +297,15 @@ type Team struct {
 	ArchivedAt    *time.Time
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+}
+
+type TeamInvitation struct {
+	ID        uuid.UUID
+	TeamID    uuid.UUID
+	PlayerID  uuid.UUID
+	GameID    *uuid.UUID
+	Role      string
+	CreatedAt time.Time
 }
 
 type TeamMember struct {

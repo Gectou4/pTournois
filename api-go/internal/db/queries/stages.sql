@@ -14,6 +14,28 @@ SELECT * FROM stages WHERE tournament_id = $1 AND type = 'ladder' AND state IN (
 -- name: OpenStagesOf :many
 SELECT s.* FROM stages s JOIN stage_entries e ON e.stage_id = s.id WHERE e.entry_id = $1 AND s.state <> 'completed' ORDER BY s.position;
 
+-- name: ExcludedFromOpenStage :one
+-- Vrai si une étape en cours a été générée sans ce participant, qui devait la jouer : c'est la première, ou il était
+-- qualifié par la précédente.
+SELECT EXISTS (
+SELECT 1 FROM stages s JOIN entries e ON e.tournament_id = s.tournament_id
+WHERE e.id = @entry_id AND s.state IN ('ready', 'running')
+  AND (s.position = 1 OR EXISTS (
+      SELECT 1 FROM stage_entries q JOIN stages p ON p.id = q.stage_id
+      WHERE p.tournament_id = s.tournament_id AND p.position = s.position - 1 AND q.entry_id = e.id AND q.status = 'advanced')));
+
+-- name: RecallExcluded :exec
+-- Remet dans la liste, comme retirés, les disqualifiés d'avant la génération : ils peuvent de nouveau être réintégrés.
+INSERT INTO stage_entries (stage_id, entry_id, tournament_id, seed, status)
+SELECT s.id, e.id, e.tournament_id,
+       (SELECT COALESCE(max(m.seed), 0) FROM stage_entries m WHERE m.stage_id = s.id) + row_number() OVER (ORDER BY e.seed NULLS LAST, e.created_at, e.id),
+       'withdrawn'
+FROM stages s JOIN entries e ON e.tournament_id = s.tournament_id AND e.state = 'disqualified'
+WHERE s.id = @stage_id AND NOT EXISTS (SELECT 1 FROM stage_entries x WHERE x.stage_id = s.id AND x.entry_id = e.id)
+  AND (s.position = 1 OR EXISTS (
+      SELECT 1 FROM stage_entries q JOIN stages p ON p.id = q.stage_id
+      WHERE p.tournament_id = s.tournament_id AND p.position = s.position - 1 AND q.entry_id = e.id AND q.status = 'advanced'));
+
 -- name: CreateStage :exec
 INSERT INTO stages (id, tournament_id, position, name, type, config, qualification) VALUES ($1, $2, $3, $4, $5, $6, $7);
 

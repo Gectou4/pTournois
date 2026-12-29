@@ -67,8 +67,15 @@ INSERT INTO login_failures (ip, identifier) VALUES ($1, $2);
 DELETE FROM login_failures WHERE ip = $1 AND identifier = $2;
 
 -- name: CountRegistrations :one
-SELECT count(DISTINCT a.id) FROM sessions s JOIN accounts a ON a.id = s.account_id
-WHERE s.ip = @ip AND a.created_at > now() - @minutes::int * interval '1 minute';
+SELECT count(*) FROM registrations WHERE ip = @ip AND created_at > now() - @minutes::int * interval '1 minute';
+
+-- name: RecordRegistration :exec
+INSERT INTO registrations (ip) VALUES ($1);
+
+-- name: ForgetRegistrations :exec
+-- Efface les inscriptions qui ne comptent plus, sans attendre une autre requête.
+DELETE FROM registrations WHERE id IN (
+    SELECT r.id FROM registrations r WHERE r.created_at <= now() - @minutes::int * interval '1 minute' FOR UPDATE SKIP LOCKED);
 
 -- name: SessionIdentity :one
 SELECT s.id, s.last_seen_at < now() - interval '5 min' AS stale, a.id AS account_id, a.global_role, p.id AS player_id

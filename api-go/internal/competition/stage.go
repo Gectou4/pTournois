@@ -270,7 +270,7 @@ func (l *Locked) cancelGeneration(ctx context.Context, stage db.Stage) error {
 		return problem.Transition("Une rencontre a déjà commencé.")
 	}
 	for _, clear := range []func(context.Context, uuid.UUID) error{
-		l.Q.DeleteChallenges, l.Q.DeleteRatings, l.Q.ResetStageEntries, l.Q.DeleteGroups,
+		l.Q.DeleteChallenges, l.Q.DeleteRatings, l.Q.ResetStageEntries, l.Q.DeleteGroups, l.Q.RecallExcluded,
 	} {
 		if err := clear(ctx, stage.ID); err != nil {
 			return err

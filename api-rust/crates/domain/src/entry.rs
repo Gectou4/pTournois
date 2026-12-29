@@ -55,8 +55,8 @@ impl EntryState {
     pub const fn allows(self, to: Self) -> bool {
         matches!(
             (self, to),
-            (Self::Pending, Self::Accepted | Self::Waitlisted | Self::Rejected)
-                | (Self::Waitlisted, Self::Accepted)
+            (Self::Pending, Self::Accepted | Self::Waitlisted | Self::Rejected | Self::Withdrawn)
+                | (Self::Waitlisted, Self::Accepted | Self::Withdrawn)
                 | (Self::Accepted, Self::CheckedIn | Self::Withdrawn)
                 | (Self::CheckedIn, Self::Withdrawn)
                 | (Self::Active, Self::Withdrawn | Self::Disqualified)

@@ -438,6 +438,13 @@ func (l *Locked) reinstate(ctx context.Context, entry uuid.UUID) error {
 		return err
 	}
 	if len(stages) == 0 {
+		excluded, err := l.Q.ExcludedFromOpenStage(ctx, entry)
+		if err != nil {
+			return err
+		}
+		if excluded {
+			return problem.New(409, "stage-locked", "Cette étape a été générée sans ce participant : il faut d'abord annuler sa génération.")
+		}
 		return problem.New(409, "stage-complete", "L'étape de ce participant est terminée.")
 	}
 	for _, stage := range stages {

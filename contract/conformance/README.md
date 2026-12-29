@@ -16,6 +16,8 @@ Suite HTTP indépendante du langage, jouée contre chaque API (Docker nécessair
 | `10-inscriptions.hurl` | validation, capacité, pointage, groupes coop |
 | `11-gestion.hurl` | profils, catalogue, étapes, seeds, planification |
 | `12-mot-de-passe.hurl` | réinitialisation : code à usage unique, sessions fermées, jetons révoqués |
+| `13-invitations.hurl` | invitations d'équipe : accord du joueur, refus, annulation, droits |
+| `14-participants.hurl` | retrait avant accord, réintégration, capacité, ordre d'une étape |
 | `fixtures.sql` | comptes nécessaires, à charger dans une base **de test** (mots de passe publics) |
 | `run.sh` | lance Hurl, puis Schemathesis à partir de l'OpenAPI |
 
@@ -33,6 +35,6 @@ Schemathesis envoie des écritures aléatoires : ne jamais viser une base utile.
 
 ## État
 
-Les scénarios Hurl couvrent les 73 opérations.
+Les scénarios Hurl couvrent les 78 opérations.
 
-L'API PHP passe toute la suite.
+Les API PHP, Go et Rust passent les quatorze scénarios.

@@ -35,6 +35,7 @@ Pour les tests de contraintes, remplacer `sh /db/migrate.sh --seed` par `psql -f
 |---|---|
 | `0001_initial` | schéma complet |
 | `0002_auto_forfeit` | distingue un forfait dû à un retrait |
+| `0003_invitations_registrations` | invitations d'équipe ; inscriptions récentes par adresse, effacées par l'API après 15 minutes |
 
 ## Ce que la base ne vérifie pas
 

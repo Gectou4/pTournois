@@ -341,6 +341,37 @@ pub(crate) async fn write_entries(db: &mut PgConnection, stage: &Stage, mut entr
     Ok(())
 }
 
+/// Une étape en cours a-t-elle été générée sans ce participant, qui devait la jouer ? C'est la première, ou il était
+/// qualifié par la précédente.
+pub(crate) async fn excludes(db: &mut PgConnection, entry: EntryId) -> Result<bool> {
+    let excluded = query_scalar!(
+        r#"SELECT EXISTS (SELECT 1 FROM stages s JOIN entries e ON e.tournament_id = s.tournament_id
+         WHERE e.id = $1 AND s.state IN ('ready', 'running') AND (s.position = 1 OR EXISTS (
+             SELECT 1 FROM stage_entries q JOIN stages p ON p.id = q.stage_id
+             WHERE p.tournament_id = s.tournament_id AND p.position = s.position - 1 AND q.entry_id = e.id AND q.status = 'advanced'))) AS "excluded!""#,
+        entry.0
+    );
+    Ok(excluded.fetch_one(db).await?)
+}
+
+/// Remet dans la liste, comme retirés, les disqualifiés d'avant la génération : ils peuvent de nouveau être réintégrés.
+pub(crate) async fn recall_excluded(db: &mut PgConnection, id: StageId) -> Result<()> {
+    query!(
+        "INSERT INTO stage_entries (stage_id, entry_id, tournament_id, seed, status)
+         SELECT s.id, e.id, e.tournament_id,
+                (SELECT COALESCE(max(seed), 0) FROM stage_entries WHERE stage_id = s.id) + row_number() OVER (ORDER BY e.seed NULLS LAST, e.created_at, e.id),
+                'withdrawn'
+         FROM stages s JOIN entries e ON e.tournament_id = s.tournament_id AND e.state = 'disqualified'
+         WHERE s.id = $1 AND NOT EXISTS (SELECT 1 FROM stage_entries x WHERE x.stage_id = s.id AND x.entry_id = e.id) AND (s.position = 1 OR EXISTS (
+             SELECT 1 FROM stage_entries q JOIN stages p ON p.id = q.stage_id
+             WHERE p.tournament_id = s.tournament_id AND p.position = s.position - 1 AND q.entry_id = e.id AND q.status = 'advanced'))",
+        id.0
+    )
+    .execute(db)
+    .await?;
+    Ok(())
+}
+
 pub(crate) async fn clear_entries(db: &mut PgConnection, id: StageId) -> Result<()> {
     query!("DELETE FROM stage_entries WHERE stage_id = $1", id.0).execute(db).await?;
     Ok(())

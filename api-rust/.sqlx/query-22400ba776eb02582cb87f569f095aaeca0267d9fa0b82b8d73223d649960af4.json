@@ -1,0 +1,23 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT EXISTS (SELECT 1 FROM stages s JOIN entries e ON e.tournament_id = s.tournament_id\n         WHERE e.id = $1 AND s.state IN ('ready', 'running') AND (s.position = 1 OR EXISTS (\n             SELECT 1 FROM stage_entries q JOIN stages p ON p.id = q.stage_id\n             WHERE p.tournament_id = s.tournament_id AND p.position = s.position - 1 AND q.entry_id = e.id AND q.status = 'advanced'))) AS \"excluded!\"",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "excluded!",
+        "type_info": "Bool",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "22400ba776eb02582cb87f569f095aaeca0267d9fa0b82b8d73223d649960af4"
+}

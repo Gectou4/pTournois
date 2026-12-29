@@ -1,6 +1,6 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT count(DISTINCT a.id) AS \"total!\" FROM sessions s JOIN accounts a ON a.id = s.account_id\n           WHERE s.ip = $1 AND a.created_at > now() - make_interval(mins => $2)",
+  "query": "SELECT count(*) AS \"total!\" FROM registrations WHERE ip = $1 AND created_at > now() - make_interval(mins => $2)",
   "describe": {
     "columns": [
       {
@@ -20,5 +20,5 @@
       null
     ]
   },
-  "hash": "6949db40525367506aa061f280a1508e8e95611040e8fc56940414afa2257afd"
+  "hash": "25c6f9f577d25299e79b1626167920364a5efcaa53e8d50fd0771f37a24f23fe"
 }

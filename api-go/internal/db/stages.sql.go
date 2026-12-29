@@ -124,6 +124,24 @@ func (q *Queries) EliminateEntries(ctx context.Context, stageID uuid.UUID) error
 	return err
 }
 
+const excludedFromOpenStage = `-- name: ExcludedFromOpenStage :one
+SELECT EXISTS (
+SELECT 1 FROM stages s JOIN entries e ON e.tournament_id = s.tournament_id
+WHERE e.id = $1 AND s.state IN ('ready', 'running')
+  AND (s.position = 1 OR EXISTS (
+      SELECT 1 FROM stage_entries q JOIN stages p ON p.id = q.stage_id
+      WHERE p.tournament_id = s.tournament_id AND p.position = s.position - 1 AND q.entry_id = e.id AND q.status = 'advanced')))
+`
+
+// Vrai si une étape en cours a été générée sans ce participant, qui devait la jouer : c'est la première, ou il était
+// qualifié par la précédente.
+func (q *Queries) ExcludedFromOpenStage(ctx context.Context, entryID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, excludedFromOpenStage, entryID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const getStage = `-- name: GetStage :one
 SELECT s.id, s.tournament_id, s.position, s.name, s.type, s.config, s.qualification, s.state, s.version, s.created_at, s.updated_at, (SELECT count(*) FROM stage_entries e WHERE e.stage_id = s.id) AS entry_count FROM stages s WHERE s.id = $1
 `
@@ -380,6 +398,24 @@ UPDATE stage_entries SET status = 'active' WHERE stage_id = $1 AND status <> 'wi
 
 func (q *Queries) ReactivateStageEntries(ctx context.Context, stageID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, reactivateStageEntries, stageID)
+	return err
+}
+
+const recallExcluded = `-- name: RecallExcluded :exec
+INSERT INTO stage_entries (stage_id, entry_id, tournament_id, seed, status)
+SELECT s.id, e.id, e.tournament_id,
+       (SELECT COALESCE(max(m.seed), 0) FROM stage_entries m WHERE m.stage_id = s.id) + row_number() OVER (ORDER BY e.seed NULLS LAST, e.created_at, e.id),
+       'withdrawn'
+FROM stages s JOIN entries e ON e.tournament_id = s.tournament_id AND e.state = 'disqualified'
+WHERE s.id = $1 AND NOT EXISTS (SELECT 1 FROM stage_entries x WHERE x.stage_id = s.id AND x.entry_id = e.id)
+  AND (s.position = 1 OR EXISTS (
+      SELECT 1 FROM stage_entries q JOIN stages p ON p.id = q.stage_id
+      WHERE p.tournament_id = s.tournament_id AND p.position = s.position - 1 AND q.entry_id = e.id AND q.status = 'advanced'))
+`
+
+// Remet dans la liste, comme retirés, les disqualifiés d'avant la génération : ils peuvent de nouveau être réintégrés.
+func (q *Queries) RecallExcluded(ctx context.Context, stageID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, recallExcluded, stageID)
 	return err
 }
 

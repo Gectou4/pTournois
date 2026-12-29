@@ -13,7 +13,9 @@ use tower_http::catch_panic::CatchPanicLayer;
 use crate::App;
 use crate::call::{self, Call, Result};
 use crate::contract::Operation;
-use crate::handlers::{accounts, challenges, entries, games, matches, players, presets, session, stages, teams, tournaments};
+use crate::handlers::{
+    accounts, challenges, entries, games, invitations, matches, players, presets, session, stages, teams, tournaments,
+};
 use crate::problem::Problem;
 use crate::reply::Reply;
 
@@ -56,6 +58,11 @@ operations! {
     addTeamMember => teams::add_member,
     updateTeamMember => teams::update_member,
     removeTeamMember => teams::remove_member,
+    listTeamInvitations => invitations::of_team,
+    inviteTeamMember => invitations::create,
+    listMyInvitations => invitations::mine,
+    deleteInvitation => invitations::delete,
+    acceptInvitation => invitations::accept,
     listGames => games::list,
     createGame => games::create,
     getGame => games::get,
@@ -164,6 +171,6 @@ mod tests {
         let expected: BTreeSet<&str> = contract.operations.iter().map(|operation| operation.id.as_str()).collect();
         let written: BTreeSet<&str> = OPERATIONS.iter().map(|(id, _)| *id).collect();
         assert_eq!(expected, written);
-        assert_eq!((written.len(), OPERATIONS.len()), (73, 73));
+        assert_eq!((written.len(), OPERATIONS.len()), (78, 78));
     }
 }

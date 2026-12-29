@@ -742,6 +742,32 @@ header "Content-Type" contains "application/problem+json"
 jsonpath "$.status" == 404
 jsonpath "$.code" == "not-found"
 
+# Un administrateur ne se suspend pas
+PATCH {{base}}/accounts/01990000-0000-7000-8000-00000000c001
+Authorization: Bearer {{admin}}
+Content-Type: application/merge-patch+json
+{
+  "status": "suspended"
+}
+HTTP 403
+[Asserts]
+header "Content-Type" contains "application/problem+json"
+jsonpath "$.status" == 403
+jsonpath "$.code" == "forbidden"
+
+# Un administrateur ne retire pas son propre rôle
+PATCH {{base}}/accounts/01990000-0000-7000-8000-00000000c001
+Authorization: Bearer {{admin}}
+Content-Type: application/merge-patch+json
+{
+  "global_role": null
+}
+HTTP 403
+[Asserts]
+header "Content-Type" contains "application/problem+json"
+jsonpath "$.status" == 403
+jsonpath "$.code" == "forbidden"
+
 # Suspendre un compte
 PATCH {{base}}/accounts/{{b1_account}}
 Authorization: Bearer {{admin}}

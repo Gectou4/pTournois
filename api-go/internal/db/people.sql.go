@@ -21,6 +21,29 @@ func (q *Queries) ArchiveTeam(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const createInvitation = `-- name: CreateInvitation :exec
+INSERT INTO team_invitations (id, team_id, player_id, game_id, role) VALUES ($1, $2, $3, $4, $5)
+`
+
+type CreateInvitationParams struct {
+	ID       uuid.UUID
+	TeamID   uuid.UUID
+	PlayerID uuid.UUID
+	GameID   *uuid.UUID
+	Role     string
+}
+
+func (q *Queries) CreateInvitation(ctx context.Context, arg CreateInvitationParams) error {
+	_, err := q.db.Exec(ctx, createInvitation,
+		arg.ID,
+		arg.TeamID,
+		arg.PlayerID,
+		arg.GameID,
+		arg.Role,
+	)
+	return err
+}
+
 const createPlayer = `-- name: CreatePlayer :one
 INSERT INTO players (id, account_id, handle, country, game_accounts) VALUES ($1, $2, $3, $4, $5) RETURNING id, account_id, handle, country, game_accounts, created_at, updated_at
 `
@@ -100,6 +123,24 @@ func (q *Queries) CreateTeamMember(ctx context.Context, arg CreateTeamMemberPara
 	return err
 }
 
+const deleteInvitation = `-- name: DeleteInvitation :exec
+DELETE FROM team_invitations WHERE id = $1
+`
+
+func (q *Queries) DeleteInvitation(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteInvitation, id)
+	return err
+}
+
+const deleteTeamInvitations = `-- name: DeleteTeamInvitations :exec
+DELETE FROM team_invitations WHERE team_id = $1
+`
+
+func (q *Queries) DeleteTeamInvitations(ctx context.Context, teamID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteTeamInvitations, teamID)
+	return err
+}
+
 const deleteTeamMember = `-- name: DeleteTeamMember :exec
 DELETE FROM team_members WHERE id = $1
 `
@@ -107,6 +148,43 @@ DELETE FROM team_members WHERE id = $1
 func (q *Queries) DeleteTeamMember(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteTeamMember, id)
 	return err
+}
+
+const getInvitation = `-- name: GetInvitation :one
+SELECT i.id, i.team_id, i.player_id, i.game_id, i.role, i.created_at, t.id, t.name, t.tag, t.country, t.owner_player_id, t.archived_at, t.created_at, t.updated_at, p.handle, o.handle AS owner_handle
+FROM team_invitations i JOIN players p ON p.id = i.player_id JOIN teams t ON t.id = i.team_id LEFT JOIN players o ON o.id = t.owner_player_id
+WHERE i.id = $1
+`
+
+type GetInvitationRow struct {
+	TeamInvitation TeamInvitation
+	Team           Team
+	Handle         string
+	OwnerHandle    *string
+}
+
+func (q *Queries) GetInvitation(ctx context.Context, id uuid.UUID) (GetInvitationRow, error) {
+	row := q.db.QueryRow(ctx, getInvitation, id)
+	var i GetInvitationRow
+	err := row.Scan(
+		&i.TeamInvitation.ID,
+		&i.TeamInvitation.TeamID,
+		&i.TeamInvitation.PlayerID,
+		&i.TeamInvitation.GameID,
+		&i.TeamInvitation.Role,
+		&i.TeamInvitation.CreatedAt,
+		&i.Team.ID,
+		&i.Team.Name,
+		&i.Team.Tag,
+		&i.Team.Country,
+		&i.Team.OwnerPlayerID,
+		&i.Team.ArchivedAt,
+		&i.Team.CreatedAt,
+		&i.Team.UpdatedAt,
+		&i.Handle,
+		&i.OwnerHandle,
+	)
+	return i, err
 }
 
 const getPlayer = `-- name: GetPlayer :one
@@ -203,6 +281,24 @@ func (q *Queries) IsActiveMember(ctx context.Context, arg IsActiveMemberParams) 
 	return exists, err
 }
 
+const isMember = `-- name: IsMember :one
+SELECT EXISTS (
+    SELECT 1 FROM team_members WHERE team_id = $1 AND player_id = $2 AND game_id IS NOT DISTINCT FROM $3::uuid)
+`
+
+type IsMemberParams struct {
+	TeamID   uuid.UUID
+	PlayerID uuid.UUID
+	GameID   *uuid.UUID
+}
+
+func (q *Queries) IsMember(ctx context.Context, arg IsMemberParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isMember, arg.TeamID, arg.PlayerID, arg.GameID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const knownPlayers = `-- name: KnownPlayers :many
 SELECT id FROM players WHERE id = ANY ($1::uuid[])
 `
@@ -244,6 +340,62 @@ func (q *Queries) LeadsTeam(ctx context.Context, arg LeadsTeamParams) (bool, err
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const listInvitations = `-- name: ListInvitations :many
+SELECT i.id, i.team_id, i.player_id, i.game_id, i.role, i.created_at, t.id, t.name, t.tag, t.country, t.owner_player_id, t.archived_at, t.created_at, t.updated_at, p.handle, o.handle AS owner_handle
+FROM team_invitations i JOIN players p ON p.id = i.player_id JOIN teams t ON t.id = i.team_id LEFT JOIN players o ON o.id = t.owner_player_id
+WHERE i.team_id = $1::uuid OR i.player_id = $2::uuid ORDER BY i.created_at, i.id
+`
+
+type ListInvitationsParams struct {
+	TeamID   *uuid.UUID
+	PlayerID *uuid.UUID
+}
+
+type ListInvitationsRow struct {
+	TeamInvitation TeamInvitation
+	Team           Team
+	Handle         string
+	OwnerHandle    *string
+}
+
+// D'une équipe ou d'un joueur.
+func (q *Queries) ListInvitations(ctx context.Context, arg ListInvitationsParams) ([]ListInvitationsRow, error) {
+	rows, err := q.db.Query(ctx, listInvitations, arg.TeamID, arg.PlayerID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListInvitationsRow{}
+	for rows.Next() {
+		var i ListInvitationsRow
+		if err := rows.Scan(
+			&i.TeamInvitation.ID,
+			&i.TeamInvitation.TeamID,
+			&i.TeamInvitation.PlayerID,
+			&i.TeamInvitation.GameID,
+			&i.TeamInvitation.Role,
+			&i.TeamInvitation.CreatedAt,
+			&i.Team.ID,
+			&i.Team.Name,
+			&i.Team.Tag,
+			&i.Team.Country,
+			&i.Team.OwnerPlayerID,
+			&i.Team.ArchivedAt,
+			&i.Team.CreatedAt,
+			&i.Team.UpdatedAt,
+			&i.Handle,
+			&i.OwnerHandle,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listPlayers = `-- name: ListPlayers :many
@@ -465,6 +617,29 @@ func (q *Queries) PlayerOfAccount(ctx context.Context, accountID uuid.UUID) (Pla
 		&i.GameAccounts,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const takeInvitation = `-- name: TakeInvitation :one
+DELETE FROM team_invitations WHERE id = $1 AND player_id = $2 RETURNING id, team_id, player_id, game_id, role, created_at
+`
+
+type TakeInvitationParams struct {
+	ID       uuid.UUID
+	PlayerID uuid.UUID
+}
+
+func (q *Queries) TakeInvitation(ctx context.Context, arg TakeInvitationParams) (TeamInvitation, error) {
+	row := q.db.QueryRow(ctx, takeInvitation, arg.ID, arg.PlayerID)
+	var i TeamInvitation
+	err := row.Scan(
+		&i.ID,
+		&i.TeamID,
+		&i.PlayerID,
+		&i.GameID,
+		&i.Role,
+		&i.CreatedAt,
 	)
 	return i, err
 }

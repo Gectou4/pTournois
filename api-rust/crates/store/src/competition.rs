@@ -92,6 +92,7 @@ async fn cancel_generation(db: &mut PgConnection, stage: &Stage) -> Result<()> {
     query!("DELETE FROM challenges WHERE stage_id = $1", stage.id.0).execute(&mut *db).await?;
     query!("DELETE FROM ladder_ratings WHERE stage_id = $1", stage.id.0).execute(&mut *db).await?;
     board::clear(&mut *db, stage.id).await?;
+    stages::recall_excluded(&mut *db, stage.id).await?;
     // Un participant retiré entre-temps ne revient pas dans la nouvelle génération.
     let entries = stages::active_entries(&mut *db, stage.id).await?;
     write_remaining(&mut *db, stage, entries).await?;
@@ -538,6 +539,10 @@ pub(crate) async fn withdraw(db: &mut PgConnection, tournament: Running<'_>, ent
 pub(crate) async fn reinstate(db: &mut PgConnection, tournament: Running<'_>, entry: EntryId) -> Result<()> {
     let stages = stages::open_for(&mut *db, entry).await?;
     if stages.is_empty() {
+        if stages::excludes(&mut *db, entry).await? {
+            let detail = "Cette étape a été générée sans ce participant : il faut d'abord annuler sa génération.";
+            return Err(ConflictCode::StageLocked.because(detail).into());
+        }
         return Err(ConflictCode::StageComplete.because("Aucune étape à venir ou en cours ne compte ce participant.").into());
     }
     for stage in stages {

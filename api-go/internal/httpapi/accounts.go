@@ -261,6 +261,13 @@ func (s *Server) updateAccount(c *call) (*reply, error) {
 		if input.Status != nil {
 			row.Status = *input.Status
 		}
+		// L'instance ne perd pas ainsi son dernier administrateur.
+		role := row.GlobalRole
+		input.GlobalRole.apply(&role)
+		demoted := role == nil != (row.GlobalRole == nil) || role != nil && *role != *row.GlobalRole
+		if row.ID == c.me.Account && (demoted || row.Status == "suspended") {
+			return problem.Forbidden()
+		}
 		if row.Status == "active" {
 			if input.SuspensionReason.value != nil {
 				return problem.At("/suspension_reason", "Un motif ne vaut que pour un compte suspendu.")
@@ -268,7 +275,7 @@ func (s *Server) updateAccount(c *call) (*reply, error) {
 			row.SuspensionReason = nil
 		}
 		input.SuspensionReason.apply(&row.SuspensionReason)
-		input.GlobalRole.apply(&row.GlobalRole)
+		row.GlobalRole = role
 		row, err = q.UpdateAccount(c.ctx(), db.UpdateAccountParams{
 			ID: row.ID, Status: row.Status, SuspensionReason: row.SuspensionReason, GlobalRole: row.GlobalRole,
 		})

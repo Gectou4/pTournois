@@ -42,7 +42,7 @@ Une rencontre se désigne dans son étape par une clé stable, que les vecteurs 
 | `P-R1-M1` | petite finale |
 | `S-R3-M5` | suisse, tour 3, match 5 |
 | `H-R2-M3` | FFA, tour 2, heat 3 |
-| `D-M12` | ladder, rencontre au numéro de validation 12 |
+| `D-M12` | ladder, 12e rencontre créée ; l'ordre de validation est un numéro à part |
 
 Tours et matchs commencent à 1. `generate` rend les rencontres par groupe, puis tour, puis match.
 

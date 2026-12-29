@@ -7,6 +7,7 @@ pub mod accounts;
 pub mod challenges;
 pub mod entries;
 pub mod games;
+pub mod invitations;
 pub mod matches;
 pub mod players;
 pub mod presets;

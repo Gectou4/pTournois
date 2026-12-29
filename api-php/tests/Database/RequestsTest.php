@@ -58,6 +58,7 @@ final class RequestsTest extends TestCase
         $this->db->run('DELETE FROM players WHERE account_id IN (SELECT id FROM accounts WHERE email LIKE :accounts)', $accounts);
         $this->db->run('DELETE FROM accounts WHERE email LIKE :accounts', $accounts);
         $this->db->run('DELETE FROM login_failures WHERE ip = CAST(:ip AS inet)', ['ip' => $this->ip]);
+        $this->db->run('DELETE FROM registrations WHERE ip = CAST(:ip AS inet)', ['ip' => $this->ip]);
         $this->connection->close();
     }
 
@@ -170,10 +171,49 @@ final class RequestsTest extends TestCase
 
     public function testSimultaneousRegistrations(): void
     {
-        $answers = $this->together('sessions', fn (int $i) => $this->start('POST', '/auth/register', [
+        $answers = $this->together('registrations', fn (int $i) => $this->start('POST', '/auth/register', [
             'email' => $i.'@'.$this->mark.'.test', 'password' => self::OLD, 'handle' => $i.$this->mark,
         ]));
         self::assertSame([201 => self::LIMIT, 429 => self::TRIES - self::LIMIT], $answers);
+    }
+
+    public function testClosedSessionsStillCount(): void
+    {
+        $register = fn (int $i) => $this->finish($this->start('POST', '/auth/register', [
+            'email' => $i.'@'.$this->mark.'.test', 'password' => self::OLD, 'handle' => $i.$this->mark,
+        ]))[0];
+        for ($i = 1; $i <= self::LIMIT; ++$i) {
+            self::assertSame(201, $register($i));
+        }
+        $this->db->run('DELETE FROM sessions WHERE account_id IN (SELECT id FROM accounts WHERE email LIKE :accounts)', ['accounts' => '%@'.$this->mark.'.test']);
+        self::assertSame(429, $register(0));
+
+        $this->db->run("UPDATE registrations SET created_at = created_at - interval '15 minutes' WHERE ip = CAST(:ip AS inet)", ['ip' => $this->ip]);
+        self::assertSame(201, $register(0));
+        self::assertSame(1, $this->connection->fetchOne('SELECT count(*) FROM registrations WHERE ip = CAST(:ip AS inet)', ['ip' => $this->ip]));
+    }
+
+    /** Qualifié puis disqualifié : seule l'annulation de la génération le ramène dans l'étape suivante. */
+    public function testReinstatementInTheNextStage(): void
+    {
+        $tournament = $this->tournament('in_progress');
+        $cookie = $this->organizer($tournament);
+        $first = $this->stage($tournament, 1, 'completed');
+        $next = $this->stage($tournament, 2, 'ready');
+        $qualified = $this->entry($tournament, $first, 1, 'disqualified');
+        $missed = $this->entry($tournament, $first, 2, 'disqualified');
+        $this->db->run("UPDATE stage_entries SET status = 'advanced' WHERE entry_id = :id", ['id' => $qualified]);
+        $this->entry($tournament, $next, 1, 'active');
+        $reinstate = fn (string $entry) => $this->finish($this->start('POST', "/entries/$entry/transitions", ['to' => 'active'], $cookie));
+
+        self::assertStringContainsString('stage-locked', $reinstate($qualified)[1]);
+        self::assertStringContainsString('stage-complete', $reinstate($missed)[1]);
+        [$status, $body] = $this->finish($this->start('POST', "/stages/$next/transitions", ['to' => 'pending'], $cookie));
+        self::assertSame(200, $status, $body);
+        [$status, $body] = $reinstate($qualified);
+        self::assertSame(200, $status, $body);
+        self::assertStringContainsString('stage-complete', $reinstate($missed)[1]);
+        self::assertSame(2, $this->value("SELECT count(*) FROM stage_entries WHERE stage_id = :id AND status = 'active'", $next));
     }
 
     public function testReinstatementRespectsCapacity(): void
@@ -273,10 +313,10 @@ final class RequestsTest extends TestCase
         return $this->session($account);
     }
 
-    private function stage(string $tournament): string
+    private function stage(string $tournament, int $position = 1, string $state = 'pending'): string
     {
         $id = Db::id();
-        $this->db->insert('stages', ['id' => $id, 'tournament_id' => $tournament, 'position' => 1, 'name' => 'Essai', 'type' => 'single_elimination']);
+        $this->db->insert('stages', ['id' => $id, 'tournament_id' => $tournament, 'position' => $position, 'name' => 'Essai', 'type' => 'single_elimination', 'state' => $state]);
 
         return $id;
     }
