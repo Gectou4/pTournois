@@ -66,8 +66,11 @@ pub(crate) async fn of_account(db: &mut PgConnection, account: AccountId) -> Res
     Ok(select!("WHERE account_id = $1", account.0).fetch_optional(db).await?)
 }
 
-pub(crate) async fn exists(db: &mut PgConnection, id: PlayerId) -> Result<bool> {
-    Ok(query_scalar!(r#"SELECT EXISTS (SELECT 1 FROM players WHERE id = $1) AS "exists!""#, id.0).fetch_one(db).await?)
+/// `None` : ce joueur n'existe pas.
+pub(crate) async fn has_account(db: &mut PgConnection, id: PlayerId) -> Result<Option<bool>> {
+    Ok(query_scalar!(r#"SELECT account_id IS NOT NULL AS "has_account!" FROM players WHERE id = $1"#, id.0)
+        .fetch_optional(db)
+        .await?)
 }
 
 pub async fn list(db: &mut PgConnection, search: Option<&str>, paging: &Paging) -> Result<Page<Player>> {

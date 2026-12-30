@@ -12,6 +12,7 @@ mod deadlines;
 pub mod entries;
 mod error;
 pub mod games;
+pub mod invitations;
 mod ladder;
 pub mod matches;
 mod page;

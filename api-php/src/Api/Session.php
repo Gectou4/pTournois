@@ -54,6 +54,7 @@ final class Session extends Endpoints
         $cookie = $this->db->atomic(function () use ($call, $input, $account, $hash, $ip) {
             $this->login->lockAttempts($ip);
             $this->login->throttleRegistration($ip);
+            $this->login->countRegistration($ip);
             $this->db->insert('accounts', [
                 'id' => $account,
                 'email' => $input->string('email'),

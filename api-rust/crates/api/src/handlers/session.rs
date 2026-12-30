@@ -41,6 +41,7 @@ pub async fn register(call: Call) -> Result {
     let mut tx = call.begin().await?;
     passwords::lock_attempts(&mut tx, call.ip()).await?;
     check_registrations(&call, &mut tx).await?;
+    passwords::count_registration(&mut tx, call.ip(), call.app.settings.limits.minutes).await?;
     let account = accounts::create(&mut tx, new).await?;
     let cookie = call.open_session(&mut tx, account).await?;
     let profile = accounts::profile(&mut tx, account).await?;

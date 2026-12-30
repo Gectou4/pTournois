@@ -1,11 +1,11 @@
 {
   "db_name": "PostgreSQL",
-  "query": "SELECT EXISTS (SELECT 1 FROM players WHERE id = $1) AS \"exists!\"",
+  "query": "SELECT account_id IS NOT NULL AS \"has_account!\" FROM players WHERE id = $1",
   "describe": {
     "columns": [
       {
         "ordinal": 0,
-        "name": "exists!",
+        "name": "has_account!",
         "type_info": "Bool",
         "origin": "Expression"
       }
@@ -19,5 +19,5 @@
       null
     ]
   },
-  "hash": "ef4ab7da40eae489d10b5175b7568baefab275cd8d2e58429db3495928f2fe60"
+  "hash": "b84b9a5846a949d5381cac137272583f0f8513a8e7d08069612fd7e0f8f5cbf8"
 }

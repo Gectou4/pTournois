@@ -143,6 +143,12 @@ func (s *Service) Register(ctx context.Context, input Registration, client Clien
 		if err := s.throttleRegistration(ctx, q, client); err != nil {
 			return err
 		}
+		if err := q.ForgetRegistrations(ctx, window); err != nil {
+			return err
+		}
+		if err := q.RecordRegistration(ctx, client.IP); err != nil {
+			return err
+		}
 		if err := q.CreateAccount(ctx, db.CreateAccountParams{ID: account, Email: &input.Email, PasswordHash: &hash, Locale: input.Locale}); err != nil {
 			return err
 		}
@@ -157,8 +163,9 @@ func (s *Service) Register(ctx context.Context, input Registration, client Clien
 	return account, session, err
 }
 
+// throttleRegistration compte les comptes créés, que leur session soit fermée ou non (ADR 0009).
 func (s *Service) throttleRegistration(ctx context.Context, q *db.Queries, client Client) error {
-	count, err := q.CountRegistrations(ctx, db.CountRegistrationsParams{Ip: &client.IP, Minutes: window})
+	count, err := q.CountRegistrations(ctx, db.CountRegistrationsParams{Ip: client.IP, Minutes: window})
 	if err == nil && count >= s.limits.PerIP {
 		err = limited(window * 60)
 	}

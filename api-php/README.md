@@ -34,7 +34,7 @@ Les réglages sont dans [.env.example](../.env.example) : ports, origines autori
 |---|---|
 | Moteur de formats | fait : les 123 vecteurs passent, en mémoire et à travers la base |
 | Image Docker, base, erreurs, sessions, jetons | fait |
-| Opérations du contrat | 73 sur 73 ; `ContractTest` échoue s'il en manque une |
+| Opérations du contrat | 78 sur 78 ; `ContractTest` échoue s'il en manque une |
 
 ## Organisation
 

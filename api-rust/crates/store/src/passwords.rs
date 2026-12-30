@@ -134,15 +134,27 @@ pub async fn accept(db: &mut PgConnection, account: AccountId, hash: Option<&str
     Ok(())
 }
 
-/// Comptes créés depuis cette adresse pendant les dernières minutes.
+/// Comptes créés depuis cette adresse pendant les dernières minutes, que leur session soit fermée ou non (ADR 0009).
 pub async fn registrations(db: &mut PgConnection, ip: IpAddr, minutes: i32) -> Result<i64> {
     let total = query_scalar!(
-        r#"SELECT count(DISTINCT a.id) AS "total!" FROM sessions s JOIN accounts a ON a.id = s.account_id
-           WHERE s.ip = $1 AND a.created_at > now() - make_interval(mins => $2)"#,
+        r#"SELECT count(*) AS "total!" FROM registrations WHERE ip = $1 AND created_at > now() - make_interval(mins => $2)"#,
         IpNetwork::from(ip),
         minutes
     );
     Ok(total.fetch_one(db).await?)
+}
+
+/// Note une inscription, et efface celles qui ne comptent plus sans attendre une autre requête.
+pub async fn count_registration(db: &mut PgConnection, ip: IpAddr, minutes: i32) -> Result<()> {
+    query!(
+        "DELETE FROM registrations WHERE id IN (
+             SELECT id FROM registrations WHERE created_at <= now() - make_interval(mins => $1) FOR UPDATE SKIP LOCKED)",
+        minutes
+    )
+    .execute(&mut *db)
+    .await?;
+    query!("INSERT INTO registrations (ip) VALUES ($1)", IpNetwork::from(ip)).execute(db).await?;
+    Ok(())
 }
 
 /// Remplace l'empreinte, ferme les sessions sauf `keep` et annule les codes en attente.

@@ -52,6 +52,11 @@ final class Accounts extends Endpoints
                 throw Problem::forbidden();
             }
             $columns = self::columns($row, $input);
+            // L'instance ne perd pas ainsi son dernier administrateur.
+            $demoted = $input->has('global_role') && $columns['global_role'] !== $row->optionalString('global_role');
+            if ($id === $call->me()->account && ($demoted || 'suspended' === $columns['status'])) {
+                throw Problem::forbidden();
+            }
             $this->db->update('accounts', $columns, ['id' => $id]);
             if ('suspended' === $columns['status']) {
                 $this->db->run('DELETE FROM sessions WHERE account_id = :id', ['id' => $id]);

@@ -24,6 +24,11 @@ final readonly class Competition
 {
     private const int MAXIMUM = 2147483647;
 
+    /** Le participant `e` devait jouer l'étape `s` : c'est la première, ou il était qualifié par la précédente. */
+    private const string HAD_PLACE = "(s.position = 1 OR EXISTS (
+        SELECT 1 FROM stage_entries q JOIN stages p ON p.id = q.stage_id
+        WHERE p.tournament_id = s.tournament_id AND p.position = s.position - 1 AND q.entry_id = e.id AND q.status = 'advanced'))";
+
     public function __construct(
         private Db $db,
         private Matches $matches,
@@ -144,9 +149,24 @@ final readonly class Competition
         $this->db->run('DELETE FROM challenges WHERE stage_id = :id', ['id' => $id]);
         $this->db->run('DELETE FROM ladder_ratings WHERE stage_id = :id', ['id' => $id]);
         $this->stages->clear($id);
+        $this->recallExcluded($id);
         // Un participant retiré entre-temps ne revient pas dans la nouvelle génération.
         $this->setSeeds($stage, array_values(array_diff($this->seeds($id), $this->withdrawnEntries($stage))));
         $this->setState($stage, 'pending');
+    }
+
+    /** Remet dans la liste, comme retirés, les disqualifiés d'avant la génération : ils peuvent de nouveau être réintégrés. */
+    private function recallExcluded(string $stage): void
+    {
+        $this->db->run(
+            "INSERT INTO stage_entries (stage_id, entry_id, tournament_id, seed, status)
+             SELECT s.id, e.id, e.tournament_id,
+                    (SELECT COALESCE(max(seed), 0) FROM stage_entries WHERE stage_id = s.id) + row_number() OVER (ORDER BY e.seed NULLS LAST, e.created_at, e.id),
+                    'withdrawn'
+             FROM stages s JOIN entries e ON e.tournament_id = s.tournament_id AND e.state = 'disqualified'
+             WHERE s.id = :id AND NOT EXISTS (SELECT 1 FROM stage_entries x WHERE x.stage_id = s.id AND x.entry_id = e.id) AND ".self::HAD_PLACE,
+            ['id' => $stage],
+        );
     }
 
     /** @return list<string> */
@@ -569,7 +589,14 @@ final readonly class Competition
     {
         $stages = $this->openStages($entry);
         if ([] === $stages) {
-            throw Problem::conflict('stage-complete', 'L\'étape de ce participant est terminée.');
+            $excluded = $this->db->one(
+                "SELECT 1 FROM stages s JOIN entries e ON e.tournament_id = s.tournament_id
+                 WHERE e.id = :id AND s.state IN ('ready', 'running') AND ".self::HAD_PLACE,
+                ['id' => $entry],
+            );
+            throw null === $excluded
+                ? Problem::conflict('stage-complete', 'L\'étape de ce participant est terminée.')
+                : Problem::conflict('stage-locked', 'Cette étape a été générée sans ce participant : il faut d\'abord annuler sa génération.');
         }
         foreach ($stages as $stage) {
             if ('pending' === $stage->string('state')) {

@@ -30,12 +30,20 @@ use Symfony\Component\HttpFoundation\Response;
     new Post('/teams/{team_id}/members', name: 'addTeamMember'),
     new Patch('/teams/{team_id}/members/{member_id}', name: 'updateTeamMember'),
     new Delete('/teams/{team_id}/members/{member_id}', name: 'removeTeamMember'),
+    new GetCollection('/teams/{team_id}/invitations', name: 'listTeamInvitations'),
+    new Post('/teams/{team_id}/invitations', name: 'inviteTeamMember'),
+    new GetCollection('/me/invitations', name: 'listMyInvitations'),
+    new Delete('/invitations/{invitation_id}', name: 'deleteInvitation'),
+    new Post('/invitations/{invitation_id}/accept', name: 'acceptInvitation'),
 ])]
 final class Teams extends Endpoints
 {
     private const string TEAM = 'SELECT t.*, lower(t.name) AS sort, p.handle AS owner_handle FROM teams t LEFT JOIN players p ON p.id = t.owner_player_id';
 
     private const string MEMBER = 'SELECT m.*, p.handle FROM team_members m JOIN players p ON p.id = m.player_id';
+
+    private const string INVITATION = 'SELECT i.*, p.handle, t.name, t.tag, t.country, t.archived_at, t.owner_player_id, o.handle AS owner_handle
+        FROM team_invitations i JOIN players p ON p.id = i.player_id JOIN teams t ON t.id = i.team_id LEFT JOIN players o ON o.id = t.owner_player_id';
 
     public function __construct(private readonly Db $db, private readonly Membership $membership)
     {
@@ -105,6 +113,7 @@ final class Teams extends Endpoints
         $this->db->atomic(function () use ($call, $id): void {
             $this->lock($call, $id, $this->membership->owns(...));
             $this->db->run('UPDATE teams SET archived_at = now(), updated_at = now() WHERE id = :id', ['id' => $id]);
+            $this->db->run('DELETE FROM team_invitations WHERE team_id = :id', ['id' => $id]);
         });
 
         return Reply::none();
@@ -124,18 +133,11 @@ final class Teams extends Endpoints
         $member = Db::id();
         $this->db->atomic(function () use ($call, $id, $member): void {
             $this->lock($call, $id, $this->membership->leads(...));
-            $input = $call->body();
-            $player = $input->string('player_id');
-            $game = $input->optionalString('game_id');
-            if (null === $this->db->one('SELECT 1 FROM players WHERE id = :id', ['id' => $player])) {
-                throw Problem::field('/player_id', 'Joueur inconnu.');
+            [$columns, $hasAccount] = $this->proposal($call->body());
+            if ($hasAccount && $columns['player_id'] !== $call->me()->player) {
+                throw Problem::conflict('invitation-required', 'Ce joueur a un compte : il doit accepter une invitation.');
             }
-            if (null !== $game && null === $this->db->one('SELECT 1 FROM games WHERE id = :id', ['id' => $game])) {
-                throw Problem::field('/game_id', 'Jeu inconnu.');
-            }
-            $this->db->insert('team_members', [
-                'id' => $member, 'team_id' => $id, 'player_id' => $player, 'game_id' => $game, 'role' => $input->optionalString('role') ?? 'member',
-            ]);
+            $this->db->insert('team_members', ['id' => $member, 'team_id' => $id, ...$columns]);
         });
 
         return Reply::ok(self::member($this->readMember($id, $member)), 201);
@@ -182,6 +184,123 @@ final class Teams extends Endpoints
         });
 
         return Reply::none();
+    }
+
+    public function listTeamInvitations(Call $call): Response
+    {
+        $id = $call->id('team_id');
+        $this->read($id);
+        if (!Membership::moderates($call->identity) && !$this->membership->leads($call->me(), $id)) {
+            throw Problem::forbidden();
+        }
+
+        return $this->invitations('i.team_id', $id);
+    }
+
+    public function listMyInvitations(Call $call): Response
+    {
+        $player = $call->me()->player;
+
+        return null === $player ? Reply::ok(['items' => []]) : $this->invitations('i.player_id', $player);
+    }
+
+    private function invitations(string $column, string $id): Response
+    {
+        return Reply::ok(['items' => array_map(self::invitation(...), $this->db->all(self::INVITATION." WHERE $column = :id ORDER BY i.created_at, i.id", ['id' => $id]))]);
+    }
+
+    public function inviteTeamMember(Call $call): Response
+    {
+        $id = $call->id('team_id');
+        $invitation = Db::id();
+        $this->db->atomic(function () use ($call, $id, $invitation): void {
+            $this->lock($call, $id, $this->membership->leads(...));
+            [$columns, $hasAccount] = $this->proposal($call->body());
+            if (!$hasAccount) {
+                throw Problem::field('/player_id', 'Ce joueur n\'a pas de compte : il s\'ajoute directement.');
+            }
+            if (null !== $this->db->one(
+                'SELECT 1 FROM team_members WHERE team_id = :team AND player_id = :player AND game_id IS NOT DISTINCT FROM CAST(:game AS uuid)',
+                ['team' => $id, 'player' => $columns['player_id'], 'game' => $columns['game_id']],
+            )) {
+                throw Problem::conflict('already-exists', 'Ce joueur est déjà membre.');
+            }
+            $this->db->insert('team_invitations', ['id' => $invitation, 'team_id' => $id, ...$columns]);
+        });
+
+        return Reply::ok(self::invitation($this->readInvitation($invitation)), 201);
+    }
+
+    public function deleteInvitation(Call $call): Response
+    {
+        $id = $call->id('invitation_id');
+        $me = $call->me();
+        $row = $this->readInvitation($id);
+        if ($me->player !== $row->string('player_id') && !Membership::moderates($me) && !$this->membership->leads($me, $row->string('team_id'))) {
+            throw Problem::notFound();
+        }
+        $this->db->run('DELETE FROM team_invitations WHERE id = :id', ['id' => $id]);
+
+        return Reply::none();
+    }
+
+    public function acceptInvitation(Call $call): Response
+    {
+        $id = $call->id('invitation_id');
+        $me = $call->me();
+        $member = Db::id();
+        $team = $this->db->atomic(function () use ($id, $me, $member): string {
+            // L'équipe d'abord, comme toute écriture sur ses membres ; l'invitation a pu disparaître entre-temps.
+            $team = $this->readInvitation($id)->string('team_id');
+            $this->db->one('SELECT 1 FROM teams WHERE id = :id FOR UPDATE', ['id' => $team]);
+            $row = $this->db->one(
+                'DELETE FROM team_invitations WHERE id = :id AND player_id = CAST(:player AS uuid) RETURNING *',
+                ['id' => $id, 'player' => $me->player],
+            ) ?? throw Problem::notFound();
+            $this->db->insert('team_members', [
+                'id' => $member, 'team_id' => $team, 'player_id' => $row->string('player_id'),
+                'game_id' => $row->optionalString('game_id'), 'role' => $row->string('role'),
+            ]);
+
+            return $team;
+        });
+
+        return Reply::ok(self::member($this->readMember($team, $member)));
+    }
+
+    /** @return array{array{player_id: string, game_id: ?string, role: string}, bool} colonnes, et si le joueur a un compte */
+    private function proposal(Fields $input): array
+    {
+        $player = $input->string('player_id');
+        $game = $input->optionalString('game_id');
+        $row = $this->db->one('SELECT account_id FROM players WHERE id = :id', ['id' => $player])
+            ?? throw Problem::field('/player_id', 'Joueur inconnu.');
+        if (null !== $game && null === $this->db->one('SELECT 1 FROM games WHERE id = :id', ['id' => $game])) {
+            throw Problem::field('/game_id', 'Jeu inconnu.');
+        }
+
+        return [
+            ['player_id' => $player, 'game_id' => $game, 'role' => $input->optionalString('role') ?? 'member'],
+            null !== $row->optionalString('account_id'),
+        ];
+    }
+
+    private function readInvitation(string $id): Fields
+    {
+        return $this->db->one(self::INVITATION.' WHERE i.id = :id', ['id' => $id]) ?? throw Problem::notFound();
+    }
+
+    /** @return array<string, mixed> */
+    private static function invitation(Fields $row): array
+    {
+        return [
+            'id' => $row->string('id'),
+            'team' => [...self::view($row), 'id' => $row->string('team_id')],
+            'player' => ['id' => $row->string('player_id'), 'handle' => $row->string('handle')],
+            'game_id' => $row->optionalString('game_id'),
+            'role' => $row->string('role'),
+            'created_at' => $row->time('created_at'),
+        ];
     }
 
     /**

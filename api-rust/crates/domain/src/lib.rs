@@ -20,8 +20,8 @@ pub use checks::{StageSpec, check_stage, check_stages};
 pub use entry::{EntryState, Participation, Roster, RosterRole, TeamRole};
 pub use game::{Game, OptionKind};
 pub use id::{
-    AccountId, ChallengeId, EntryId, GameId, GroupId, MapId, MatchId, MemberId, OptionId, PlayerId, PresetId, StageId, TeamId,
-    TokenId, TournamentId,
+    AccountId, ChallengeId, EntryId, GameId, GroupId, InvitationId, MapId, MatchId, MemberId, OptionId, PlayerId, PresetId,
+    StageId, TeamId, TokenId, TournamentId,
 };
 pub use identity::{AccountStatus, GlobalRole, Identity, StaffRole};
 pub use refusal::{ConflictCode, Refusal};

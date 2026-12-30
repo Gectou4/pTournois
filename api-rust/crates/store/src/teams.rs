@@ -212,7 +212,8 @@ pub async fn update(db: &mut PgConnection, Locked(team): Locked<Team>, change: C
 }
 
 pub async fn archive(db: &mut PgConnection, team: Locked<Team>) -> Result<()> {
-    query!("UPDATE teams SET archived_at = now(), updated_at = now() WHERE id = $1", team.id.0).execute(db).await?;
+    query!("UPDATE teams SET archived_at = now(), updated_at = now() WHERE id = $1", team.id.0).execute(&mut *db).await?;
+    query!("DELETE FROM team_invitations WHERE team_id = $1", team.id.0).execute(db).await?;
     Ok(())
 }
 
@@ -225,18 +226,31 @@ pub async fn member(db: &mut PgConnection, team: TeamId, id: MemberId) -> Result
     Ok(found(select_members!("WHERE m.id = $1 AND m.team_id = $2", id.0, team.0).fetch_optional(db).await?)?.into())
 }
 
-pub async fn add_member(db: &mut PgConnection, team: &Locked<Team>, new: &NewMember) -> Result<MemberId> {
-    if !players::exists(&mut *db, new.player_id).await? {
+/// Vérifie le joueur et le jeu proposés ; `true` si ce joueur a un compte.
+pub(crate) async fn check_new(db: &mut PgConnection, new: &NewMember) -> Result<bool> {
+    let Some(has_account) = players::has_account(&mut *db, new.player_id).await? else {
         return Err(Refusal::field("/player_id", "Joueur inconnu.").into());
-    }
+    };
     if let Some(game) = new.game_id {
-        games::require(&mut *db, game).await?;
+        games::require(db, game).await?;
     }
+    Ok(has_account)
+}
+
+/// Ajoute un joueur sans compte, ou celui de la personne connectée : tout autre joueur doit accepter une invitation.
+pub async fn add_member(db: &mut PgConnection, team: &Locked<Team>, new: &NewMember, me: Option<PlayerId>) -> Result<MemberId> {
+    if check_new(&mut *db, new).await? && me != Some(new.player_id) {
+        return Err(ConflictCode::InvitationRequired.because("Ce joueur a un compte : il doit accepter une invitation.").into());
+    }
+    insert_member(db, team.id, new).await
+}
+
+pub(crate) async fn insert_member(db: &mut PgConnection, team: TeamId, new: &NewMember) -> Result<MemberId> {
     let id: MemberId = fresh();
     query!(
         "INSERT INTO team_members (id, team_id, player_id, game_id, role) VALUES ($1, $2, $3, $4, $5)",
         id.0,
-        team.id.0,
+        team.0,
         new.player_id.0,
         new.game_id.map(|id| id.0),
         new.role.unwrap_or(TeamRole::Member).as_str()

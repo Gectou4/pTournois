@@ -64,12 +64,11 @@ func (q *Queries) CountLoginFailures(ctx context.Context, arg CountLoginFailures
 }
 
 const countRegistrations = `-- name: CountRegistrations :one
-SELECT count(DISTINCT a.id) FROM sessions s JOIN accounts a ON a.id = s.account_id
-WHERE s.ip = $1 AND a.created_at > now() - $2::int * interval '1 minute'
+SELECT count(*) FROM registrations WHERE ip = $1 AND created_at > now() - $2::int * interval '1 minute'
 `
 
 type CountRegistrationsParams struct {
-	Ip      *netip.Addr
+	Ip      netip.Addr
 	Minutes int
 }
 
@@ -262,6 +261,17 @@ func (q *Queries) FindLogin(ctx context.Context, identifier string) (FindLoginRo
 		&i.Status,
 	)
 	return i, err
+}
+
+const forgetRegistrations = `-- name: ForgetRegistrations :exec
+DELETE FROM registrations WHERE id IN (
+    SELECT r.id FROM registrations r WHERE r.created_at <= now() - $1::int * interval '1 minute' FOR UPDATE SKIP LOCKED)
+`
+
+// Efface les inscriptions qui ne comptent plus, sans attendre une autre requête.
+func (q *Queries) ForgetRegistrations(ctx context.Context, minutes int) error {
+	_, err := q.db.Exec(ctx, forgetRegistrations, minutes)
+	return err
 }
 
 const getAccount = `-- name: GetAccount :one
@@ -485,6 +495,15 @@ type RecordLoginFailureParams struct {
 
 func (q *Queries) RecordLoginFailure(ctx context.Context, arg RecordLoginFailureParams) error {
 	_, err := q.db.Exec(ctx, recordLoginFailure, arg.Ip, arg.Identifier)
+	return err
+}
+
+const recordRegistration = `-- name: RecordRegistration :exec
+INSERT INTO registrations (ip) VALUES ($1)
+`
+
+func (q *Queries) RecordRegistration(ctx context.Context, ip netip.Addr) error {
+	_, err := q.db.Exec(ctx, recordRegistration, ip)
 	return err
 }
 

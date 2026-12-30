@@ -37,6 +37,7 @@ Trois axes indépendants décrivent une compétition :
 - **Player** : identité de jeu publique (pseudo, pays, identifiants de jeu). Un compte a au plus un joueur. Un joueur peut exister sans compte (import, invité).
 - **Team** : nom, tag, pays, propriétaire.
 - **TeamMember** : lien joueur–équipe, éventuellement limité à un jeu, avec un rôle : `captain`, `member`, `substitute`, et un indicateur `active`. Une équipe active a exactement un propriétaire (`owner`), qui est un joueur.
+- **TeamInvitation** : proposition d'entrer dans une équipe, avec un rôle et un jeu facultatif. Un joueur qui a un compte ne devient membre qu'en l'acceptant ; un joueur sans compte est ajouté directement. Être membre vaut accord pour figurer dans les rosters de l'équipe.
 
 ### 2.2 Catalogue
 
@@ -47,7 +48,7 @@ Trois axes indépendants décrivent une compétition :
 ### 2.3 Tournoi et participants
 
 - **Tournament** : nom, `slug` unique, jeu, ruleset, participation, capacité, mode d'inscription (`open`, `approval`, `invite`), fenêtre de check-in facultative, état.
-- **Entry** : un participant **dans un tournoi**. Il désigne un joueur, une équipe ou un groupe coop. Son nom affiché et son roster sont **figés** au démarrage : un changement ultérieur dans l'équipe ne réécrit pas l'histoire.
+- **Entry** : un participant **dans un tournoi**. Il désigne un joueur, une équipe ou un groupe coop. Son nom affiché et son roster sont **figés** au démarrage : un changement ultérieur dans l'équipe ne réécrit pas l'histoire. Seul un organisateur peut encore modifier le roster, tant que le participant joue. Une réinscription après un retrait garde le même identifiant ; une inscription refusée ne se refait pas.
 - **EntryMember** : joueur du roster, titulaire ou remplaçant.
 
 Le legacy stocke dans `participe.equipe` un identifiant de joueur *ou* d'équipe selon `modeequipe`. `Entry` remplace cette ambiguïté.
@@ -71,7 +72,7 @@ Le legacy stocke dans `participe.equipe` un identifiant de joueur *ou* d'équipe
 | `best_of` | 1..n | nombre maximal de manches (valeur par défaut, modifiable par étape et par tour) |
 | `decision` | `games`, `aggregate`, `games_then_aggregate` | voir ci-dessous |
 | `result_unit` | `score`, `time`, `placement` | unité d'une manche ; un temps s'exprime en millisecondes entières et le plus petit gagne |
-| `map_pool`, `veto` | cartes ; suite d'actions | ex. `ban_a, ban_b, pick_a, pick_b, ban_a, ban_b, decider` |
+| `map_pool`, `veto` | cartes ; suite d'actions, effacée si une place de la rencontre change de participant | ex. `ban_a, ban_b, pick_a, pick_b, ban_a, ban_b, decider` |
 | `option_kind` | `none`, `race`, `hero` | choix enregistré par manche ; le draft lui-même n'est pas simulé en v1 |
 | `confirmation` | `opponent`, `referee` | qui valide un score (§ 5.4) |
 | `evidence_required` | booléen | capture exigée avec le score |
@@ -168,7 +169,8 @@ pending ──(seeds + génération)──► ready ──(1re rencontre lancée
 pending ──► accepted ──► checked_in ──► active ──► eliminated | finished
    │            │             │            │
    ├► rejected  └──► withdrawn ◄┘          ├──► withdrawn (abandon)
-   └► waitlisted ──► accepted              └──► disqualified
+   ├► withdrawn                            └──► disqualified ──► active (annulation)
+   └► waitlisted ──► accepted | withdrawn
 ```
 
 Sans check-in configuré, `accepted` passe directement à `active` au démarrage. Un participant attendu au check-in et absent devient `withdrawn`.
@@ -222,7 +224,8 @@ Chaque correction garde une trace : auteur, date, ancienne valeur, motif.
 - **Abandon ou disqualification** : les résultats acquis restent, les rencontres non terminées deviennent des forfaits, y compris celles que le participant atteindrait ensuite (loser bracket). En poules, l'option `void_all` annule au contraire tous ses matchs.
 - Un participant retiré et opposé à une place vide n'avance pas : l'issue est `double_forfeit`.
 - Un participant retiré n'est jamais qualifié pour l'étape suivante.
-- L'organisateur peut annuler une disqualification selon les règles de correction ci-dessus.
+- L'organisateur peut annuler une disqualification selon les règles de correction ci-dessus, sans dépasser la capacité (`409 invalid-transition`).
+- Une étape générée pendant une disqualification se joue sans le participant. Tant qu'elle est `ready`, la disqualification ne s'annule pas (`409 stage-locked`) : il faut d'abord annuler la génération. Le participant réintégré retrouve alors sa place en **fin de liste** des seeds, que l'organisateur peut réordonner. S'il a manqué la qualification, il faut rouvrir l'étape précédente.
 
 ## 6. Enchaînement des étapes
 
@@ -236,8 +239,10 @@ Une étape transmet à la suivante une liste **ordonnée** de qualifiés, qui en
 |---|---|---|
 | `admin` | tout, dont rôles, catalogue et presets | `a`, `b` |
 | `tournament_admin` | gérer tous les tournois et ladders | `t`, `u` |
-| `community_manager` | gérer joueurs et équipes, suspendre un compte | `e`, `j` |
+| `community_manager` | gérer joueurs et équipes, suspendre un compte ; voit les courriels des comptes | `e`, `j` |
 | (aucun) | s'inscrire, jouer, gérer ses équipes | `z` |
+
+Nul ne suspend son propre compte ni ne change son propre rôle : l'instance ne perd pas ainsi son dernier administrateur.
 
 Un grade legacy sans `z` désigne un compte banni : il devient `suspended`. Les autres lettres (news, forum, galerie…) sont hors périmètre v1 et ne sont pas importées. `x` et `y` sont des droits d'équipe, reconstruits depuis `equipes.manager` et `appartient.status`.
 
@@ -245,9 +250,9 @@ Un grade legacy sans `z` désigne un compte banni : il devient `suspended`. Les 
 
 | Rôle | Peut |
 |---|---|
-| `owner` | tout sur le tournoi, dont le supprimer en `draft` et nommer l'équipe d'organisation |
+| `owner` | tout sur le tournoi, dont le supprimer en `draft` et nommer l'équipe d'organisation ; après un transfert, l'ancien propriétaire devient `organizer` |
 | `organizer` | configurer, gérer les inscriptions, générer et clore les étapes (table legacy `administre`) |
-| `referee` | lancer, arbitrer, corriger et déclarer forfait une rencontre |
+| `referee` | lancer, arbitrer, corriger et déclarer forfait une rencontre ; en ladder, les joueurs concernés lancent aussi la leur |
 
 Tout compte actif peut créer un tournoi et en devient `owner`. Un réglage d'instance peut réserver la création aux `tournament_admin`.
 
@@ -256,7 +261,7 @@ Tout compte actif peut créer un tournoi et en devient `owner`. Un réglage d'in
 | Rôle | Peut | `appartient.status` legacy |
 |---|---|---|
 | `owner` | tout, dont dissoudre et transférer | `equipes.manager` |
-| `captain` | gérer le roster, inscrire l'équipe, saisir les scores | 1 leader, 2 warranger |
+| `captain` | gérer le roster, inviter des joueurs, inscrire l'équipe, saisir les scores | 1 leader, 2 warranger |
 | `member` | jouer | 3 membre, 4 recrue |
 | `substitute` | jouer comme remplaçant | – |
 | (`active = false`) | rien | 5 inactif |

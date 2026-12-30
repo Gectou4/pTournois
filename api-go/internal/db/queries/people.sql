@@ -79,3 +79,30 @@ SELECT EXISTS (
 SELECT player_id, role FROM team_members
 WHERE team_id = @team_id AND active AND (game_id IS NULL OR game_id = @game_id::uuid)
 ORDER BY game_id NULLS FIRST, joined_at;
+
+-- name: IsMember :one
+SELECT EXISTS (
+    SELECT 1 FROM team_members WHERE team_id = @team_id AND player_id = @player_id AND game_id IS NOT DISTINCT FROM sqlc.narg('game_id')::uuid);
+
+-- name: ListInvitations :many
+-- D'une équipe ou d'un joueur.
+SELECT sqlc.embed(i), sqlc.embed(t), p.handle, o.handle AS owner_handle
+FROM team_invitations i JOIN players p ON p.id = i.player_id JOIN teams t ON t.id = i.team_id LEFT JOIN players o ON o.id = t.owner_player_id
+WHERE i.team_id = sqlc.narg('team_id')::uuid OR i.player_id = sqlc.narg('player_id')::uuid ORDER BY i.created_at, i.id;
+
+-- name: GetInvitation :one
+SELECT sqlc.embed(i), sqlc.embed(t), p.handle, o.handle AS owner_handle
+FROM team_invitations i JOIN players p ON p.id = i.player_id JOIN teams t ON t.id = i.team_id LEFT JOIN players o ON o.id = t.owner_player_id
+WHERE i.id = $1;
+
+-- name: CreateInvitation :exec
+INSERT INTO team_invitations (id, team_id, player_id, game_id, role) VALUES ($1, $2, $3, $4, $5);
+
+-- name: DeleteInvitation :exec
+DELETE FROM team_invitations WHERE id = $1;
+
+-- name: TakeInvitation :one
+DELETE FROM team_invitations WHERE id = $1 AND player_id = $2 RETURNING *;
+
+-- name: DeleteTeamInvitations :exec
+DELETE FROM team_invitations WHERE team_id = $1;

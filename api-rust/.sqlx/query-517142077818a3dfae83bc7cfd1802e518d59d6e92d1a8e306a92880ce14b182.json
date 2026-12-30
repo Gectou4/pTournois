@@ -1,0 +1,14 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO registrations (ip) VALUES ($1)",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Inet"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "517142077818a3dfae83bc7cfd1802e518d59d6e92d1a8e306a92880ce14b182"
+}

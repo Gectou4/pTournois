@@ -187,6 +187,27 @@ async fn simultaneous_attempts_stay_within_the_limits() {
     run(&mut db, format!("DELETE FROM login_failures WHERE ip = '{ip}'")).await;
 }
 
+/// Le compteur ne dépend d'aucune session, et ne garde pas les adresses plus longtemps que nécessaire.
+#[tokio::test]
+#[ignore = "demande une base dans TEST_DATABASE_URL"]
+async fn registrations_count_for_a_limited_time() {
+    let mut tx = pool().begin().await.unwrap();
+    let ip = IpAddr::V6(Ipv6Addr::from(fresh::<uuid::Uuid>().as_u128()));
+    for expected in 1..=2 {
+        passwords::count_registration(&mut tx, ip, 15).await.unwrap();
+        assert_eq!(passwords::registrations(&mut tx, ip, 15).await.unwrap(), expected);
+    }
+    run(&mut tx, format!("UPDATE registrations SET created_at = created_at - interval '15 minutes' WHERE ip = '{ip}'")).await;
+    assert_eq!(passwords::registrations(&mut tx, ip, 15).await.unwrap(), 0);
+    passwords::count_registration(&mut tx, ip, 15).await.unwrap();
+    let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM registrations WHERE ip = $1::inet")
+        .bind(ip.to_string())
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(kept, 1);
+}
+
 #[tokio::test]
 #[ignore = "demande une base dans TEST_DATABASE_URL"]
 async fn a_checked_password_is_worthless_once_replaced() {

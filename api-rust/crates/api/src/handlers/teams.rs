@@ -38,7 +38,7 @@ async fn owned(call: &Call, db: &mut PgConnection) -> Result<Locked<Team>> {
 }
 
 /// La personne peut-elle gérer les membres : propriétaire, capitaine ou `community_manager`.
-async fn require_leader(call: &Call, db: &mut PgConnection, team: &Locked<Team>) -> Result<()> {
+pub(super) async fn require_leader(call: &Call, db: &mut PgConnection, team: &Locked<Team>) -> Result<()> {
     if !call.has_role(GlobalRole::CommunityManager) && !teams::is_led_by(db, team.id, call.me()?.player).await? {
         return Err(Problem::forbidden());
     }
@@ -73,7 +73,7 @@ pub async fn add_member(call: Call) -> Result {
     let mut tx = call.begin().await?;
     let team = teams::lock(&mut tx, call.id("team_id")?).await?;
     require_leader(&call, &mut tx, &team).await?;
-    let id = teams::add_member(&mut tx, &team, &call.body()?).await?;
+    let id = teams::add_member(&mut tx, &team, &call.body()?, call.me()?.player).await?;
     let member = teams::member(&mut tx, team.id, id).await?;
     tx.commit().await?;
     Ok(Reply::ok(member).created())

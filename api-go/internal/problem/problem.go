@@ -46,6 +46,7 @@ var titles = map[string]string{
 	"invalid-credentials":     "Identifiants refusés",
 	"invalid-result":          "Résultat invalide",
 	"invalid-transition":      "Changement d'état impossible",
+	"invitation-required":     "Invitation nécessaire",
 	"match-not-ready":         "Rencontre pas prête",
 	"method-not-allowed":      "Méthode non prise en charge",
 	"not-enough-entries":      "Pas assez de participants",

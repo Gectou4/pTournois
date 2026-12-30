@@ -23,6 +23,7 @@ text_enum!(
         RatingGapTooLarge => "rating-gap-too-large",
         RematchTooSoon => "rematch-too-soon",
         OwnerCannotLeave => "owner-cannot-leave",
+        InvitationRequired => "invitation-required",
     }
 );
 

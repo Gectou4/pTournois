@@ -33,7 +33,7 @@ Les réglages sont dans [.env.example](../.env.example) : ports, origines autori
 | Partie | État |
 |---|---|
 | Moteur de formats | fait : tous les vecteurs passent, en mémoire et à travers PostgreSQL ; compile en WebAssembly |
-| Opérations du contrat | 73 sur 73 ; un test échoue s'il en manque une |
+| Opérations du contrat | 78 sur 78 ; un test échoue s'il en manque une |
 | WebSocket | non commencé (facultatif) |
 
 ## Organisation

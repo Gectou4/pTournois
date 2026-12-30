@@ -1,4 +1,4 @@
-use domain::{AccountId, AccountStatus, GlobalRole, Refusal, Timestamp};
+use domain::{AccountId, AccountStatus, GlobalRole, Identity, Refusal, Timestamp};
 use serde::{Deserialize, Serialize};
 use sqlx::{PgConnection, query, query_as, query_scalar};
 
@@ -100,13 +100,18 @@ pub async fn lock(db: &mut PgConnection, id: AccountId) -> Result<Locked<Account
     Ok(Locked(found(select!("WHERE a.id = $1 FOR UPDATE", id.0).fetch_optional(db).await?)?))
 }
 
-/// Change le rôle ou l'état. Un compte qui porte un rôle ne se modifie que par un administrateur.
-pub async fn update(db: &mut PgConnection, Locked(account): Locked<Account>, change: Change, by_admin: bool) -> Result<()> {
-    if (change.global_role.is_some() || account.global_role.is_some()) && !by_admin {
+/// Change le rôle ou l'état. Un compte qui porte un rôle ne se modifie que par un administrateur, qui ne perd pas ainsi
+/// son propre accès : l'instance garde un administrateur.
+pub async fn update(db: &mut PgConnection, Locked(account): Locked<Account>, change: Change, by: &Identity) -> Result<()> {
+    if (change.global_role.is_some() || account.global_role.is_some()) && !by.is(GlobalRole::Admin) {
         return Err(Refusal::Forbidden.into());
     }
     let id = account.id;
     let status = change.status.unwrap_or(account.status);
+    let demoted = change.global_role.is_some_and(|role| role != account.global_role);
+    if id == by.account && (demoted || status == AccountStatus::Suspended) {
+        return Err(Refusal::Forbidden.into());
+    }
     let reason = match (status, change.suspension_reason) {
         (AccountStatus::Active, Some(Some(_))) => {
             return Err(Refusal::field("/suspension_reason", "Un motif ne vaut que pour un compte suspendu.").into());

@@ -217,4 +217,21 @@ func testLimits(t *testing.T, pool *pgxpool.Pool) {
 	if registrations[http.StatusOK] != limit || registrations[http.StatusTooManyRequests] != tries-limit {
 		t.Errorf("inscriptions : %v", registrations)
 	}
+	// Fermer les sessions ne remet pas la limite à zéro.
+	if _, err := pool.Exec(t.Context(), "DELETE FROM sessions WHERE ip = $1", client.IP); err != nil {
+		t.Fatal(err)
+	}
+	again := func() error {
+		_, _, err := service.Register(t.Context(), Registration{Email: "z" + name[24:] + "@limites.test", Password: "mot de passe", Handle: "z" + name[24:]}, client)
+		return err
+	}
+	if refusal := (*problem.Error)(nil); !errors.As(again(), &refusal) || refusal.Status != http.StatusTooManyRequests {
+		t.Error("la limite d'inscriptions a oublié les sessions fermées")
+	}
+	if _, err := pool.Exec(t.Context(), "UPDATE registrations SET created_at = created_at - interval '15 minutes' WHERE ip = $1", client.IP); err != nil {
+		t.Fatal(err)
+	}
+	if err := again(); err != nil {
+		t.Errorf("inscription après le délai : %v", err)
+	}
 }

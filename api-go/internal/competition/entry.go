@@ -352,8 +352,8 @@ func (l *Locked) SetRoster(ctx context.Context, entry db.Entry, members []Roster
 // ── État d'un participant ───────────────────────────────────────────────────
 
 var entryMoves = map[string][]string{
-	"pending":      {"accepted", "waitlisted", "rejected"},
-	"waitlisted":   {"accepted"},
+	"pending":      {"accepted", "waitlisted", "rejected", "withdrawn"},
+	"waitlisted":   {"accepted", "withdrawn"},
 	"accepted":     {"checked_in", "withdrawn"},
 	"checked_in":   {"withdrawn"},
 	"active":       {"withdrawn", "disqualified"},
